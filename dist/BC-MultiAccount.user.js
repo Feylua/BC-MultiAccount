@@ -1869,7 +1869,7 @@ ${status}` + (acc.room ? `
         refreshCacheInfo();
       });
       logLabel.appendChild(logEnabledInput);
-      logLabel.appendChild(document.createTextNode("\u7F13\u5B58\u804A\u5929\u6D88\u606F\uFF08\u9ED8\u8BA4\u5F00\u542F\uFF0C\u4FDD\u7559 7 \u5929\uFF09"));
+      logLabel.appendChild(document.createTextNode("\u7F13\u5B58\u804A\u5929\u6D88\u606F\uFF08\u9ED8\u8BA4\u5F00\u542F\uFF0C\u4FDD\u7559 30 \u5929\uFF09"));
       panel.appendChild(logLabel);
       const info = document.createElement("div");
       info.className = "bcma-settings-log-info";

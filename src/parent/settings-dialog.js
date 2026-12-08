@@ -238,7 +238,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog }) 
 			refreshCacheInfo();
 		});
 		logLabel.appendChild(logEnabledInput);
-		logLabel.appendChild(document.createTextNode("缓存聊天消息（默认开启，保留 7 天）"));
+		logLabel.appendChild(document.createTextNode("缓存聊天消息（默认开启，保留 30 天）"));
 		panel.appendChild(logLabel);
 
 		const info = document.createElement("div");
