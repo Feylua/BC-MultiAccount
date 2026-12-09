@@ -4,7 +4,7 @@ import { leaveFullscreen } from "../core/fullscreen.js";
 import { scrollChatToBottom } from "../core/chat.js";
 import { emptyUnread } from "./state.js";
 
-export function createAccounts({ state, render, configureAccount, afterSwitch }) {
+export function createAccounts({ state, render, configureAccount, afterSwitch, onAccountRemoved }) {
 	function createFrame(key) {
 		const url = new URL(location.href);
 		// Keep relative asset paths working if the page was opened without a trailing slash
@@ -171,6 +171,7 @@ export function createAccounts({ state, render, configureAccount, afterSwitch })
 				/* ignore */
 			}
 			state.accounts.splice(index, 1);
+			onAccountRemoved?.(key);
 			if (state.activeKey === key) {
 				switchTo(state.accounts[0].key);
 			} else {

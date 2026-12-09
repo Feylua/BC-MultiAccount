@@ -1,4 +1,6 @@
 import { CHANNEL } from "../constants.js";
+import { MSG } from "../protocol.js";
+import { sendBroadcastAction } from "../core/broadcast.js";
 
 export function createChildBridge(id) {
 	function post(type, payload = {}) {
@@ -18,6 +20,10 @@ export function createChildBridge(id) {
 		window.addEventListener("message", (event) => {
 			const data = event.data;
 			if (!data || data.channel !== CHANNEL) return;
+			if (data.type === MSG.BROADCAST_FORWARD) {
+				sendBroadcastAction(data.text, data.target);
+				return;
+			}
 			handler(data);
 		});
 	}

@@ -12,6 +12,7 @@ function kindLabel(kind) {
 		case "whisper": return "私聊";
 		case "action": return "动作";
 		case "activity": return "互动";
+		case "emote": return "表情";
 		case "beep": return "Beep";
 		case "system": return "系统";
 		default: return kind;
@@ -190,16 +191,17 @@ const DATA = JSON.parse(document.getElementById("payload").textContent);
 const SHOW_ORIGINAL = ${includeOriginal ? "true" : "false"};
 const ACCOUNTS = ${JSON.stringify(accountList).replaceAll("<", "\\u003c")};
 const KIND_LABEL = ${JSON.stringify({
-		chat: "聊天", whisper: "私聊", action: "动作", activity: "互动", beep: "Beep", system: "系统",
+		chat: "聊天", whisper: "私聊", emote: "表情", action: "动作", activity: "互动", beep: "Beep", system: "系统",
 	})};
 const KIND_FILTERS = [
   { id: "chat", label: "Chat", kinds: ["chat"] },
+  { id: "emote", label: "Emote", kinds: ["emote"] },
   { id: "action", label: "Action", kinds: ["action", "activity"] },
   { id: "whisper", label: "Whisper", kinds: ["whisper"] },
   { id: "beep", label: "Beep", kinds: ["beep"] },
   { id: "system", label: "系统消息", kinds: ["system"] },
 ];
-const kindVisible = { chat: true, action: true, whisper: true, beep: true, system: true };
+const kindVisible = { chat: true, emote: true, action: true, whisper: true, beep: true, system: true };
 let current = "all";
 let query = "";
 let selectedDate = "all";

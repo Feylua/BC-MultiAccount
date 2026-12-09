@@ -23,4 +23,6 @@ export const MSG = Object.freeze({
 	ROOM_JOIN_RESULT: "room-join-result",
 	ROOM_LEAVE: "room-leave",
 	ROOM_LEAVE_RESULT: "room-leave-result",
+	BROADCAST_SOURCE: "broadcast-source",
+	BROADCAST_FORWARD: "broadcast-forward",
 });

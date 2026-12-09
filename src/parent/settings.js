@@ -12,7 +12,38 @@ export function defaultSettings() {
 		log: {
 			enabled: true,
 		},
+		broadcastChannels: [],
 	};
+}
+
+function normalizePaneKey(value) {
+	const key = Number(value);
+	return Number.isInteger(key) && key > 0 ? key : null;
+}
+
+function normalizeVisibility(item) {
+	if (item.visibility === "self" || item.visibility === "public" || item.visibility === "off") {
+		return item.visibility;
+	}
+	// v1.3.4 and older stored a boolean.
+	return item.enabled === true ? "public" : "off";
+}
+
+function normalizeBroadcastChannels(value) {
+	if (!Array.isArray(value)) return [];
+	const channels = [];
+	for (const item of value) {
+		if (!item || typeof item !== "object") continue;
+		const receiveKey = normalizePaneKey(item.receiveKey);
+		let sendKey = normalizePaneKey(item.sendKey);
+		if (receiveKey && receiveKey === sendKey) sendKey = null;
+		channels.push({
+			receiveKey,
+			sendKey,
+			visibility: normalizeVisibility(item),
+		});
+	}
+	return channels;
 }
 
 function normalizeSoundMode(value, fallback) {
@@ -33,6 +64,7 @@ export function normalizeSettings(raw) {
 		log: {
 			enabled: typeof log.enabled === "boolean" ? log.enabled : fallback.log.enabled,
 		},
+		broadcastChannels: normalizeBroadcastChannels(data.broadcastChannels),
 	};
 }
 

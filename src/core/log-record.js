@@ -1,4 +1,4 @@
-import { classifyMessage, displayNameOf, extractOriginalMessage, formatDisplayMessage, messageId } from "./messages.js";
+import { classifyMessage, displayNameOf, extractOriginalMessage, formatDisplayMessage, formatEmoteMessage, messageId } from "./messages.js";
 import { parseBeepMessage, beepText } from "./beep.js";
 
 export function dayKey(ts) {
@@ -19,7 +19,7 @@ export function makeRecord({ data, sender, msg, metadata, room, player, maxChars
 	const kind = classifyMessage(data);
 	if (!kind) return null;
 
-	const text = formatDisplayMessage(kind, msg);
+	const text = kind === "emote" ? formatEmoteMessage(msg, sender) : formatDisplayMessage(kind, msg);
 	if (!text) return null;
 
 	const member = Number(sender?.MemberNumber) || 0;
@@ -27,7 +27,9 @@ export function makeRecord({ data, sender, msg, metadata, room, player, maxChars
 	const self = playerId === member && member !== 0;
 	const msgid = metadata?.MsgId || messageId(data);
 	const body = text.slice(0, maxChars);
-	const original = extractOriginalMessage(data, metadata, kind, msg, sender);
+	const original = kind === "chat"
+		? extractOriginalMessage(data, metadata, kind, msg, sender)
+		: "";
 
 	return {
 		// Include the receiving PlayerID so the same room message is stored once

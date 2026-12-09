@@ -7,9 +7,10 @@ import { handleDisplayMessage } from "../core/messages.js";
 import { hookAuthInfo, hookPresence, hookRoomInfo } from "../core/mod-sdk.js";
 import { createLogBatcher } from "../core/log-batcher.js";
 import { makeBeepRecord, makeOutgoingBeepRecord, makeRecord } from "../core/log-record.js";
+import { makeBroadcastSource, rememberTargetedSend } from "../core/broadcast.js";
 import { isSameRoomChatOrAction } from "../core/room.js";
 
-export async function installTopHooks({ state, feed, scheduleRender, updateInfo, logger }) {
+export async function installTopHooks({ state, feed, scheduleRender, updateInfo, logger, broadcastController }) {
 	const topBatcher = createLogBatcher((records) => {
 		const top = state.accounts.find((a) => a.top);
 		logger?.ingest(records, top?.account, top?.member, top?.name);
@@ -44,6 +45,9 @@ export async function installTopHooks({ state, feed, scheduleRender, updateInfo,
 				player: window.Player,
 			});
 			if (record) topBatcher.push(record);
+
+			const broadcastSource = makeBroadcastSource(data, sender, msg, currentRoomName(), metadata);
+			if (broadcastSource) broadcastController?.handleSource(1, broadcastSource);
 
 			if (state.topActive) return;
 			handleDisplayMessage(data, sender, msg, metadata, state.topSeen, (kind, text, room, id, senderId) => {
@@ -103,6 +107,7 @@ export async function installTopHooks({ state, feed, scheduleRender, updateInfo,
 		// friend list, slash commands, or other mods are all included.
 		mod.hookFunction("ServerSend", 5, (args, next) => {
 			const [message, data] = args;
+			rememberTargetedSend(message, data);
 			if (message === "AccountBeep" && isRecordableBeep(data)) {
 				const record = makeOutgoingBeepRecord({
 					target: data.MemberNumber,

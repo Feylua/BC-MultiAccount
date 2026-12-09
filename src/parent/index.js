@@ -15,8 +15,11 @@ import { createSettingsDialog } from "./settings-dialog.js";
 import { createLogger } from "./logger.js";
 import { createLogDialog } from "./log-dialog.js";
 import { createRoomCoordinator } from "./room-coordinator.js";
+import { createBroadcastController } from "./broadcast-controller.js";
+import { installBroadcastDebug } from "../core/broadcast.js";
 
 export function initParent() {
+	installBroadcastDebug();
 	const state = createParentState();
 	const settings = loadSettings();
 	state.settings = settings;
@@ -28,6 +31,19 @@ export function initParent() {
 	let accounts;
 	let settingsDialog;
 	let roomCoordinator;
+	let broadcastChannelsCleared = false;
+
+	function clearBroadcastChannelsOnPageHide(event) {
+		// Only the parent owns the persisted settings. A child iframe unloading
+		// must not clear the channels.
+		if (window.top !== window) return;
+		// Do not destroy channels when the page is merely stored in bfcache.
+		if (event?.persisted) return;
+		if (broadcastChannelsCleared) return;
+		broadcastChannelsCleared = true;
+		settings.broadcastChannels = [];
+		saveSettings(settings);
+	}
 
 	function configureAccount(acc) {
 		const sound = acc.key === state.activeKey ? settings.sounds.active : settings.sounds.background;
@@ -61,6 +77,7 @@ export function initParent() {
 		onChange: applySettings,
 		logger,
 		logDialog,
+		getAccounts: () => state.accounts,
 	});
 
 	const toolbar = createToolbar({
@@ -82,7 +99,11 @@ export function initParent() {
 		state,
 		render: () => toolbar.render(),
 		configureAccount,
-		afterSwitch: () => feed.render(),
+		afterSwitch: () => {
+			feed.render();
+			settingsDialog?.refresh();
+		},
+		onAccountRemoved: (key) => settingsDialog?.pruneAccount(key),
 	});
 
 	roomCoordinator = createRoomCoordinator({
@@ -92,11 +113,14 @@ export function initParent() {
 		onChange: () => scheduleRender(),
 	});
 
+	const broadcastController = createBroadcastController({ state, settings, accounts });
+
 	function scheduleRender() {
 		if (state.renderTimer) return;
 		state.renderTimer = setTimeout(() => {
 			state.renderTimer = null;
 			toolbar.render();
+			settingsDialog?.refresh();
 		}, 80);
 	}
 
@@ -149,6 +173,7 @@ export function initParent() {
 		configureAccount,
 		logger,
 		roomCoordinator,
+		broadcastController,
 	});
 
 	function updateTopInfo(force = false) {
@@ -211,7 +236,7 @@ export function initParent() {
 		logDialog.mount();
 		toolbar.render();
 
-		installTopHooks({ state, feed, scheduleRender, updateInfo: updateTopInfo, logger })
+		installTopHooks({ state, feed, scheduleRender, updateInfo: updateTopInfo, logger, broadcastController })
 			.then((mod) => {
 				if (!mod) return;
 				state.topAudio = installAudioPolicy(mod, state.topActive ? settings.sounds.active : settings.sounds.background);
@@ -225,6 +250,8 @@ export function initParent() {
 		installKeyboard();
 		console.info("[BC Multi] loaded. Click + to add an account, Alt+1..9 to switch.");
 	}
+
+	window.addEventListener("pagehide", clearBroadcastChannelsOnPageHide);
 
 	if (document.body) {
 		start();

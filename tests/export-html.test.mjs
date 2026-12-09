@@ -9,7 +9,7 @@ const records = [
 
 test("export HTML has independent kind filters under search", () => {
 	const html = generateExportHtml(records, { title: "T", source: "当前会话消息" });
-	for (const kind of ["chat", "action", "whisper", "beep", "system"]) {
+	for (const kind of ["chat", "emote", "action", "whisper", "beep", "system"]) {
 		assert.ok(html.includes(`id: "${kind}"`), `missing filter ${kind}`);
 	}
 	assert.ok(html.indexOf('id="search"') < html.indexOf('id="kindFilters"'));

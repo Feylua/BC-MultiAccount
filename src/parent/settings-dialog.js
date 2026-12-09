@@ -18,15 +18,22 @@ function formatTime(ts) {
 	return new Date(ts).toLocaleString();
 }
 
-export function createSettingsDialog({ settings, onChange, logger, logDialog }) {
+export function createSettingsDialog({ settings, onChange, logger, logDialog, getAccounts }) {
 	let overlay;
 	let panel;
+	let generalPane;
+	let broadcastPane;
+	let tabBar;
+	let channelsList;
+	let activeTab = "general";
+	let lastBroadcastSignature = "";
 	let autoInput;
 	let logEnabledInput;
 	let cacheStart;
 	let cacheSize;
 	const activeRadios = [];
 	const backgroundRadios = [];
+	const accounts = () => (typeof getAccounts === "function" ? getAccounts() : []);
 
 	function addRadio(target, name, value, labelText, checked) {
 		const label = document.createElement("label");
@@ -60,7 +67,11 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog }) 
 
 	function emit() {
 		sync();
-		onChange(settings);
+		try {
+			onChange(settings);
+		} catch (err) {
+			console.error("[BC Multi] settings save failed", err);
+		}
 	}
 
 	async function refreshCacheInfo() {
@@ -135,6 +146,269 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog }) 
 		panel.style.transform = "translate(-50%, -50%)";
 	}
 
+	function broadcastChannels() {
+		if (!Array.isArray(settings.broadcastChannels)) settings.broadcastChannels = [];
+		return settings.broadcastChannels;
+	}
+
+	function accountSignature() {
+		return accounts().map((acc, index) =>
+			`${acc.key}:${index}:${acc.name || ""}:${acc.room || ""}`).join("|");
+	}
+
+	function endpointLabel(acc, index) {
+		return `[${index + 1}-${acc.name || "空"}-${acc.room || "空"}]`;
+	}
+
+	function setTab(tab) {
+		activeTab = tab === "broadcast" ? "broadcast" : "general";
+		if (tabBar) {
+			for (const button of tabBar.querySelectorAll(".bcma-settings-tab")) {
+				const active = button.dataset.tab === activeTab;
+				button.classList.toggle("active", active);
+				button.setAttribute("aria-selected", active ? "true" : "false");
+			}
+		}
+		if (generalPane) generalPane.hidden = activeTab !== "general";
+		if (broadcastPane) broadcastPane.hidden = activeTab !== "broadcast";
+		if (activeTab === "broadcast") renderChannels();
+	}
+
+	function paneKey(value, exclude) {
+		const key = Number(value);
+		if (!Number.isInteger(key) || key <= 0) return null;
+		if (exclude && key === exclude) return null;
+		return key;
+	}
+
+	function endpointField(side) {
+		return side === "receive" ? "receiveKey" : "sendKey";
+	}
+
+	function endpointSelect(channel, side) {
+		const select = document.createElement("select");
+		select.className = "bcma-broadcast-select";
+		select.dataset.side = side;
+		const field = endpointField(side);
+		const other = side === "receive" ? channel.sendKey : channel.receiveKey;
+		const addOption = (value, label) => {
+			const option = document.createElement("option");
+			option.value = value;
+			option.dataset.key = value;
+			option.textContent = label;
+			select.appendChild(option);
+		};
+		addOption("", "[空]");
+		accounts().forEach((acc, index) => {
+			// The opposite endpoint must not offer the same pane.
+			if (acc.key === other) return;
+			addOption(String(acc.key), endpointLabel(acc, index));
+		});
+		if (channel[field] && channel[field] === other) channel[field] = null;
+		const current = channel[field];
+		select.value = current && accounts().some((acc) => acc.key === current)
+			? String(current)
+			: "";
+		return select;
+	}
+
+	function handleEndpointEvent(event) {
+		const select = event.target?.closest?.("select[data-side]");
+		if (!select || !channelsList?.contains(select)) return;
+		const row = select.closest(".bcma-broadcast-row");
+		const index = Number(row?.dataset.index);
+		const channel = broadcastChannels()[index];
+		if (!row || !channel) return;
+
+		const side = select.dataset.side;
+		if (side !== "receive" && side !== "send") return;
+		const field = endpointField(side);
+		const selected = select.selectedOptions?.[0];
+		const next = paneKey(selected?.dataset.key ?? select.value);
+		const currentOther = side === "receive" ? channel.sendKey : channel.receiveKey;
+		if (channel[field] === next && next !== currentOther) return;
+
+		if (next && next === currentOther) {
+			if (side === "receive") channel.sendKey = null;
+			else channel.receiveKey = null;
+		}
+		channel[field] = next;
+
+		const receive = row.querySelector('select[data-side="receive"]');
+		const send = row.querySelector('select[data-side="send"]');
+		if (receive) syncEndpointSelect(receive, channel, "receive");
+		if (send) syncEndpointSelect(send, channel, "send");
+		// Re-assert the selected value: option rebuilding must never erase an
+		// intentional user selection.
+		channel[field] = next;
+		emit();
+	}
+
+	function syncEndpointSelect(select, channel, side) {
+		const field = endpointField(side);
+		const other = side === "receive" ? channel.sendKey : channel.receiveKey;
+		const list = accounts();
+		const valid = new Map();
+		list.forEach((acc, index) => {
+			if (acc.key === other) return;
+			valid.set(String(acc.key), endpointLabel(acc, index));
+		});
+
+		for (const option of [...select.options]) {
+			if (option.value !== "" && !valid.has(option.value)) option.remove();
+		}
+		for (const acc of list) {
+			const key = String(acc.key);
+			if (!valid.has(key)) continue;
+			let option = [...select.options].find((item) => item.value === key);
+			if (!option) {
+				option = document.createElement("option");
+				option.value = key;
+				option.dataset.key = key;
+				select.appendChild(option);
+			}
+			const label = valid.get(key);
+			if (option.textContent !== label) option.textContent = label;
+		}
+
+		select.value = channel[field] && valid.has(String(channel[field]))
+			? String(channel[field])
+			: "";
+	}
+
+	function refreshEndpointLabels() {
+		if (!channelsList) return;
+		const channels = broadcastChannels();
+		const rows = [...channelsList.querySelectorAll(".bcma-broadcast-row")];
+		// Explicit add/delete/tab changes rebuild the rows. Account/room updates
+		// must never rebuild them here: an open native select would be detached.
+		if (rows.length !== channels.length) return;
+		rows.forEach((row, index) => {
+			const channel = channels[index];
+			const receive = row.querySelector('select[data-side="receive"]');
+			const send = row.querySelector('select[data-side="send"]');
+			if (receive) syncEndpointSelect(receive, channel, "receive");
+			if (send) syncEndpointSelect(send, channel, "send");
+		});
+		lastBroadcastSignature = accountSignature();
+	}
+
+	function renderChannels() {
+		if (!channelsList) return;
+		lastBroadcastSignature = accountSignature();
+		channelsList.replaceChildren();
+		const channels = broadcastChannels();
+		if (channels.length === 0) {
+			const empty = document.createElement("div");
+			empty.className = "bcma-broadcast-empty";
+			empty.textContent = "暂无通道";
+			channelsList.appendChild(empty);
+			return;
+		}
+
+		const head = document.createElement("div");
+		head.className = "bcma-broadcast-head";
+		for (const text of ["编号", "接收", "发送", "可见", ""]) {
+			const cell = document.createElement("span");
+			cell.textContent = text;
+			head.appendChild(cell);
+		}
+		channelsList.appendChild(head);
+
+		for (const channel of channels) {
+			if (channel.receiveKey && channel.receiveKey === channel.sendKey) channel.sendKey = null;
+		}
+
+		channels.forEach((channel, index) => {
+			const row = document.createElement("div");
+			row.className = "bcma-broadcast-row";
+			row.dataset.index = String(index);
+
+			const number = document.createElement("span");
+			number.className = "bcma-broadcast-number";
+			number.textContent = String(index + 1);
+
+			const receive = document.createElement("label");
+			receive.className = "bcma-broadcast-endpoint";
+			receive.append(document.createTextNode("从 "), endpointSelect(channel, "receive"));
+
+			const send = document.createElement("label");
+			send.className = "bcma-broadcast-endpoint";
+			send.append(document.createTextNode("到 "), endpointSelect(channel, "send"));
+
+			const visibility = document.createElement("select");
+			visibility.className = "bcma-broadcast-select bcma-broadcast-visibility";
+			visibility.title = "广播消息的可见范围";
+			for (const [value, label] of [
+				["off", "不启用"],
+				["self", "自身可见"],
+				["public", "公开可见"],
+			]) {
+				const option = document.createElement("option");
+				option.value = value;
+				option.textContent = label;
+				visibility.appendChild(option);
+			}
+			visibility.value = channel.visibility || "off";
+			visibility.addEventListener("change", () => {
+				channel.visibility = visibility.value;
+				emit();
+			});
+
+			const remove = document.createElement("button");
+			remove.type = "button";
+			remove.className = "bcma-broadcast-remove";
+			remove.textContent = "×";
+			remove.title = "删除该通道";
+			remove.addEventListener("click", () => {
+				channels.splice(index, 1);
+				renderChannels();
+				emit();
+			});
+
+			row.append(number, receive, send, visibility, remove);
+			channelsList.appendChild(row);
+		});
+	}
+
+	function buildBroadcastPane() {
+		const intro = document.createElement("div");
+		intro.className = "bcma-broadcast-intro";
+		intro.textContent = "可见范围：不启用 / 自身可见（仅发送账号自己看到）/ 公开可见（全房间可见）。接收与发送窗格不能相同。";
+		const add = addButton("新增通道", "primary", () => {
+			broadcastChannels().push({ receiveKey: null, sendKey: null, visibility: "off" });
+			renderChannels();
+			emit();
+		});
+		const toolbar = document.createElement("div");
+		toolbar.className = "bcma-broadcast-toolbar";
+		toolbar.appendChild(add);
+		channelsList = document.createElement("div");
+		channelsList.className = "bcma-broadcast-list";
+		channelsList.addEventListener("change", handleEndpointEvent);
+		broadcastPane.append(intro, toolbar, channelsList);
+		renderChannels();
+	}
+
+	function refreshBroadcast() {
+		if (!overlay || overlay.hidden || activeTab !== "broadcast") return;
+		if (accountSignature() === lastBroadcastSignature) return;
+		// Account/room changes update option labels in place. Rebuilding the rows
+		// here would close an open native select and swallow its change event.
+		refreshEndpointLabels();
+	}
+
+	function pruneAccount(key) {
+		const channels = broadcastChannels();
+		const before = channels.length;
+		settings.broadcastChannels = channels.filter((channel) =>
+			channel.receiveKey !== key && channel.sendKey !== key);
+		if (settings.broadcastChannels.length !== before) {
+			emit();
+			if (activeTab === "broadcast") renderChannels();
+		}
+	}
+
 	function mount() {
 		overlay = document.createElement("div");
 		overlay.id = "bcma-settings-overlay";
@@ -161,6 +435,29 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog }) 
 		header.appendChild(close);
 		panel.appendChild(header);
 
+		tabBar = document.createElement("div");
+		tabBar.className = "bcma-settings-tabs";
+		tabBar.setAttribute("role", "tablist");
+		for (const [tab, label] of [["general", "[常规]"], ["broadcast", "[广播]"]]) {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "bcma-settings-tab";
+			button.dataset.tab = tab;
+			button.textContent = label;
+			button.setAttribute("role", "tab");
+			button.setAttribute("aria-selected", tab === activeTab ? "true" : "false");
+			button.addEventListener("click", () => setTab(tab));
+			tabBar.appendChild(button);
+		}
+		panel.appendChild(tabBar);
+
+		generalPane = document.createElement("div");
+		generalPane.className = "bcma-settings-page";
+		broadcastPane = document.createElement("div");
+		broadcastPane.className = "bcma-settings-page";
+		broadcastPane.hidden = true;
+		panel.append(generalPane, broadcastPane);
+
 		const autoLabel = document.createElement("label");
 		autoLabel.className = "bcma-settings-check";
 		autoInput = document.createElement("input");
@@ -171,12 +468,12 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog }) 
 		});
 		autoLabel.appendChild(autoInput);
 		autoLabel.appendChild(document.createTextNode("自动重新连接"));
-		panel.appendChild(autoLabel);
+		generalPane.appendChild(autoLabel);
 
 		const soundTitle = document.createElement("h3");
 		soundTitle.className = "bcma-settings-section-title";
 		soundTitle.textContent = "声音";
-		panel.appendChild(soundTitle);
+		generalPane.appendChild(soundTitle);
 
 		const activeSection = document.createElement("div");
 		activeSection.className = "bcma-settings-sound";
@@ -198,7 +495,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog }) 
 			activeRadios.push(radio);
 			activeSection.appendChild(radio.label);
 		}
-		panel.appendChild(activeSection);
+		generalPane.appendChild(activeSection);
 
 		const backgroundSection = document.createElement("div");
 		backgroundSection.className = "bcma-settings-sound";
@@ -220,12 +517,12 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog }) 
 			backgroundRadios.push(radio);
 			backgroundSection.appendChild(radio.label);
 		}
-		panel.appendChild(backgroundSection);
+		generalPane.appendChild(backgroundSection);
 
 		const logTitle = document.createElement("h3");
 		logTitle.className = "bcma-settings-section-title";
 		logTitle.textContent = "消息缓存和导出";
-		panel.appendChild(logTitle);
+		generalPane.appendChild(logTitle);
 
 		const logLabel = document.createElement("label");
 		logLabel.className = "bcma-settings-check";
@@ -239,7 +536,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog }) 
 		});
 		logLabel.appendChild(logEnabledInput);
 		logLabel.appendChild(document.createTextNode("缓存聊天消息（默认开启，保留 30 天）"));
-		panel.appendChild(logLabel);
+		generalPane.appendChild(logLabel);
 
 		const info = document.createElement("div");
 		info.className = "bcma-settings-log-info";
@@ -260,7 +557,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog }) 
 		cacheSize.textContent = "读取中…";
 		sizeRow.append(sizeLabel, cacheSize);
 		info.append(startRow, sizeRow);
-		panel.appendChild(info);
+		generalPane.appendChild(info);
 
 		const actions = document.createElement("div");
 		actions.className = "bcma-settings-actions";
@@ -275,7 +572,9 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog }) 
 		}));
 		actions.appendChild(addButton("导出当前消息记录", "", () => logDialog?.open("current")));
 		actions.appendChild(addButton("导出缓存", "primary", () => logDialog?.open("cache")));
-		panel.appendChild(actions);
+		generalPane.appendChild(actions);
+		buildBroadcastPane();
+		setTab("general");
 
 		overlay.appendChild(panel);
 		overlay.addEventListener("click", (event) => {
@@ -288,6 +587,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog }) 
 
 	function openDialog() {
 		if (!overlay) return;
+		setTab("general");
 		sync();
 		overlay.hidden = false;
 		restorePosition();
@@ -299,5 +599,11 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog }) 
 		overlay.hidden = true;
 	}
 
-	return { mount, open: openDialog, close: closeDialog };
+	return {
+		mount,
+		open: openDialog,
+		close: closeDialog,
+		refresh: refreshBroadcast,
+		pruneAccount,
+	};
 }

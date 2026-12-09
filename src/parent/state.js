@@ -1,5 +1,5 @@
 export function emptyUnread() {
-	return { whisper: 0, chat: 0, action: 0, activity: 0 };
+	return { whisper: 0, chat: 0, action: 0, activity: 0, emote: 0 };
 }
 
 export function createParentState() {

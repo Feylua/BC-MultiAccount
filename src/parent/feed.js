@@ -57,7 +57,7 @@ export function createFeed(state) {
 		const kind = typeof meta.kind === "string" ? meta.kind : "";
 		// Only records without a MsgId need the content fallback. A present but
 		// different MsgId means a different message and must not be merged.
-		if (!id && (kind === "chat" || kind === "action" || kind === "activity")) {
+		if (!id && (kind === "chat" || kind === "action" || kind === "activity" || kind === "emote")) {
 			const sender = Number(meta.sender) || 0;
 			const recentKey = `${kind}|${cleanRoom}|${sender}|${cleanText}`;
 			const now = Date.now();

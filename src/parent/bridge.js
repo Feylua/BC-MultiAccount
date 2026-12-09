@@ -4,7 +4,7 @@ import { isUnreadKind } from "../core/messages.js";
 import { normalizeAccountName, RC } from "../core/reconnect.js";
 import { isSameRoomChatOrAction } from "../core/room.js";
 
-export function createParentBridge({ state, accounts, feed, scheduleRender, configureAccount, logger, roomCoordinator }) {
+export function createParentBridge({ state, accounts, feed, scheduleRender, configureAccount, logger, roomCoordinator, broadcastController }) {
 	function listen() {
 		window.addEventListener("message", (event) => {
 			const data = event.data;
@@ -37,6 +37,10 @@ export function createParentBridge({ state, accounts, feed, scheduleRender, conf
 					// Backwards compatibility with v1.0.x child frames.
 					accounts.applyInfo(acc, data);
 					scheduleRender();
+					break;
+				}
+				case MSG.BROADCAST_SOURCE: {
+					broadcastController?.handleSource(acc.key, data);
 					break;
 				}
 				case MSG.UNREAD: {

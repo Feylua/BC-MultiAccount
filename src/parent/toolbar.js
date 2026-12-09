@@ -141,15 +141,15 @@ export function createToolbar({ state, feed, handlers }) {
 	}
 
 	function badgeOf(acc) {
-		const { whisper, chat, action, activity } = acc.unread;
-		const total = whisper + chat + action + activity;
+		const { whisper, chat, action, activity, emote } = acc.unread;
+		const total = whisper + chat + action + activity + emote;
 		let cls = "muted";
 		if (whisper > 0) cls = "whisper";
-		else if (chat > 0) cls = "chat";
+		else if (chat > 0 || emote > 0) cls = "chat";
 		return {
 			total,
 			cls,
-			title: `私聊/Beep ${whisper} · 聊天 ${chat} · 动作 ${action} · 互动 ${activity}`,
+			title: `私聊/Beep ${whisper} · 聊天 ${chat} · 表情 ${emote} · 动作 ${action} · 互动 ${activity}`,
 		};
 	}
 

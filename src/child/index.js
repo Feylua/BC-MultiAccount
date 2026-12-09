@@ -13,10 +13,12 @@ import { installAudioPolicy } from "../core/audio.js";
 import { installReconnect } from "../core/reconnect.js";
 import { createLogBatcher } from "../core/log-batcher.js";
 import { makeBeepRecord, makeOutgoingBeepRecord, makeRecord } from "../core/log-record.js";
+import { installBroadcastDebug, makeBroadcastSource, rememberTargetedSend } from "../core/broadcast.js";
 import { getRoomState, joinRoomByName, leaveRoom } from "../core/room-nav.js";
 import { createChildBridge } from "./bridge.js";
 
 export function initChild(id) {
+	installBroadcastDebug();
 	const state = {
 		id,
 		active: false,
@@ -64,6 +66,9 @@ export function initChild(id) {
 				player: window.Player,
 			});
 			if (record) state.logBatcher?.push(record);
+
+			const broadcastSource = makeBroadcastSource(data, sender, msg, currentRoomName(), metadata);
+			if (broadcastSource) post(MSG.BROADCAST_SOURCE, broadcastSource);
 
 			if (state.active) return;
 			handleDisplayMessage(data, sender, msg, metadata, state.seen, (kind, text, room, id, senderId) => {
@@ -235,6 +240,7 @@ export function initChild(id) {
 			// friend list, slash commands, or other mods are all included.
 			mod.hookFunction("ServerSend", 5, (args, next) => {
 				const [message, data] = args;
+				rememberTargetedSend(message, data);
 				if (message === "AccountBeep" && isRecordableBeep(data)) {
 					const record = makeOutgoingBeepRecord({
 						target: data.MemberNumber,

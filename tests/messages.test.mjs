@@ -4,7 +4,9 @@ import {
 	classifyMessage,
 	extractOriginalMessage,
 	formatDisplayMessage,
+	formatEmoteMessage,
 	isIncoming,
+	isUnreadKind,
 	stripFeedNoise,
 } from "../src/core/messages.js";
 import { beepPreviewText, isChatBeep, isReactionBeep, isRecordableBeep } from "../src/core/beep.js";
@@ -108,6 +110,20 @@ test("message records keep WCE original text", () => {
 	assert.equal(record.uid, "9|1|c1");
 });
 
+test("Emote records use the star-wrapped content", () => {
+	const record = makeRecord({
+		data: { Type: "Emote", Sender: 7 },
+		sender: { MemberNumber: 7, Nickname: "Alice" },
+		msg: "waves",
+		metadata: { MsgId: "e1" },
+		room: "Room A",
+		player: { MemberNumber: 9, Name: "Receiver" },
+	});
+	assert.equal(record.kind, "emote");
+	assert.equal(record.text, "*waves*");
+	assert.equal(record.uid, "9|7|e1");
+});
+
 test("formatDisplayMessage wraps actions", () => {
 	assert.equal(formatDisplayMessage("action", "hello"), "(hello)");
 	assert.equal(formatDisplayMessage("chat", "hello"), "hello");
@@ -116,8 +132,17 @@ test("formatDisplayMessage wraps actions", () => {
 test("classifyMessage classifies supported message types", () => {
 	assert.equal(classifyMessage({ Type: "Chat" }), "chat");
 	assert.equal(classifyMessage({ Type: "Whisper" }), "whisper");
+	assert.equal(classifyMessage({ Type: "Emote" }), "emote");
 	assert.equal(classifyMessage({ Type: "ServerMessage" }), "system");
-	assert.equal(classifyMessage({ Type: "Emote" }), null);
+	assert.equal(isUnreadKind("emote"), true);
+});
+
+test("Emote text is wrapped and keeps named or anonymous form", () => {
+	const sender = { MemberNumber: 7, Nickname: "Alice" };
+	assert.equal(formatEmoteMessage("waves", sender), "*waves*");
+	assert.equal(formatEmoteMessage("*waves", sender), "*waves*");
+	assert.equal(formatEmoteMessage("'s tail", sender), "*'s tail*");
+	assert.equal(formatEmoteMessage("", sender), null);
 });
 
 test("beep preview includes its speaker", () => {
@@ -240,8 +265,9 @@ test("makeOutgoingBeepRecord rejects empty message", () => {
 	}), null);
 });
 
-test("same-room chat-like unread suppression covers action and activity", () => {
+test("same-room chat-like unread suppression covers emote, action and activity", () => {
 	assert.equal(isSameRoomChatOrAction("chat", "Room A", "Room A"), true);
+	assert.equal(isSameRoomChatOrAction("emote", "Room A", "Room A"), true);
 	assert.equal(isSameRoomChatOrAction("action", "Room A", "Room A"), true);
 	assert.equal(isSameRoomChatOrAction("activity", "Room A", "Room A"), true);
 	assert.equal(isSameRoomChatOrAction("whisper", "Room A", "Room A"), false);
