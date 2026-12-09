@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         BC Multi-Account Switcher
 // @namespace    bc-multi-account
-// @version      1.3.5
-// @description  One BC window, multiple accounts, unread feed, Emote support, room follow/swap, collapsible account bar, cross-room broadcast with self/public visibility, auto-reconnect, and 30-day filtered message-log export.
+// @version      1.4.0
+// @description  One BC window, multiple accounts, unread feed, Emote support, room follow/swap, collapsible account bar, cross-room broadcast, quick money/skill/wardrobe/item tools, auto-reconnect, and 30-day filtered message-log export.
 // @author       Feylua
 // @match        https://*.bondageprojects.elementfx.com/R*/*
 // @match        https://*.bondage-europe.com/R*/*
@@ -20,7 +20,7 @@
   var MAX_ACCOUNTS = 8;
   var FEED_MAX_LINES = 14;
   var SETTINGS_KEY = "bcma.settings";
-  var VERSION = "1.3.5";
+  var VERSION = "1.4.0";
 
   // src/core/input.js
   function readChildId() {
@@ -176,14 +176,14 @@
         rc.timerId = null;
       }
     }
-    function schedule(delay) {
+    function schedule(delay2) {
       clearTimer();
       const id = ++rc.seq;
       rc.timerId = setTimeout(() => {
         if (id !== rc.seq) return;
         rc.timerId = null;
         tryRelog();
-      }, Math.max(0, delay));
+      }, Math.max(0, delay2));
     }
     function halt(phase, reason) {
       rc.blocked = true;
@@ -491,7 +491,7 @@
   }
 
   // src/parent/styles.css
-  var styles_default = '\n				#bcma-bar {\n					position: fixed;\n					top: 8px;\n					left: 50%;\n					transform: translateX(-50%);\n					z-index: 2147483647;\n					display: flex;\n					align-items: flex-start;\n					gap: 6px;\n					padding: 5px 7px;\n					box-sizing: border-box;\n					max-width: calc(100vw - 16px);\n					border: 1px solid rgba(255,255,255,0.14);\n					border-radius: 12px;\n					background: rgba(18,19,24,0.88);\n					box-shadow: 0 6px 24px rgba(0,0,0,0.35);\n					backdrop-filter: blur(8px);\n					font: 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					color: #fff;\n					user-select: none;\n					pointer-events: auto;\n				}\n				#bcma-drag {\n					cursor: grab;\n					opacity: 0.55;\n					padding: 0 2px;\n					font-size: 16px;\n					line-height: 1;\n				}\n				#bcma-drag:active { cursor: grabbing; }\n				#bcma-list {\n					display: flex;\n					align-items: flex-start;\n					gap: 8px;\n					max-width: calc(100vw - 70px);\n					overflow-x: auto;\n					overflow-y: hidden;\n					scrollbar-width: thin;\n				}\n				.bcma-account {\n					display: flex;\n					flex-direction: column;\n					align-items: center;\n					gap: 3px;\n					min-width: 48px;\n					max-width: 76px;\n					flex: 0 0 auto;\n				}\n				.bcma-acc, .bcma-add {\n					appearance: none;\n					-webkit-appearance: none;\n					box-sizing: border-box;\n					margin: 0;\n					padding: 0;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 10px;\n					background: #2a2d34;\n					color: #fff;\n					cursor: pointer;\n					font: inherit;\n					outline: none;\n				}\n				.bcma-acc {\n					position: relative;\n					width: 40px;\n					height: 40px;\n					display: grid;\n					place-items: center;\n					transition: opacity 120ms ease, filter 120ms ease, background 120ms ease;\n				}\n				.bcma-acc:hover, .bcma-add:hover {\n					background: #3a3f49;\n					border-color: rgba(255,255,255,0.35);\n				}\n				.bcma-acc.active {\n					background: #1e3a5f;\n					border-color: #93c5fd;\n					box-shadow: 0 0 0 2px rgba(59,130,246,0.75);\n				}\n				.bcma-acc.online {\n					background: #2f3d33;\n					border-color: rgba(74,222,128,0.55);\n					box-shadow: 0 0 10px rgba(74,222,128,0.16);\n				}\n				.bcma-acc.active.online {\n					background: #1e3a5f;\n					border-color: #93c5fd;\n					box-shadow: 0 0 0 2px rgba(59,130,246,0.75), 0 0 12px rgba(74,222,128,0.2);\n				}\n				.bcma-acc.offline {\n					opacity: 0.38;\n					filter: grayscale(0.75);\n				}\n				.bcma-name, .bcma-room {\n					max-width: 76px;\n					overflow: hidden;\n					text-overflow: ellipsis;\n					white-space: nowrap;\n					text-align: center;\n					line-height: 1.2;\n				}\n				.bcma-name {\n					font-size: 11px;\n					font-weight: 600;\n					color: #e5e7eb;\n				}\n				.bcma-room {\n					font-size: 10px;\n					color: #93c5fd;\n				}\n				.bcma-name:empty, .bcma-room:empty {\n					display: none;\n				}\n				.bcma-account.offline .bcma-name,\n				.bcma-account.offline .bcma-room {\n					opacity: 0.55;\n				}\n				.bcma-add {\n					width: 32px;\n					height: 40px;\n					font-size: 20px;\n					line-height: 1;\n					color: #cbd5e1;\n					flex: 0 0 auto;\n				}\n				.bcma-frame {\n					position: fixed;\n					inset: 0;\n					width: 100%;\n					height: 100%;\n					border: 0;\n					background: #000;\n					z-index: 2147483000;\n				}\n\n				/* ===== v1.0.3 compact square tiles ===== */\n				#bcma-bar {\n					width: auto;\n					max-width: calc(100vw - 16px);\n					flex-direction: row;\n					align-items: flex-start;\n					gap: 6px;\n					padding: 5px 7px;\n				}\n				#bcma-drag {\n					text-align: left;\n					align-self: center;\n					padding: 0 2px;\n					font-size: 16px;\n				}\n				#bcma-list {\n					max-width: calc(100vw - 70px);\n					max-height: none;\n					flex-direction: row;\n					align-items: flex-start;\n					gap: 8px;\n					overflow-x: auto;\n					overflow-y: hidden;\n				}\n				.bcma-account {\n					position: relative;\n					width: 88px;\n					min-width: 88px;\n					max-width: 88px;\n					flex-direction: column;\n					align-items: center;\n					gap: 2px;\n					padding: 8px 0 0;\n					flex: 0 0 auto;\n				}\n				.bcma-close {\n					appearance: none;\n					-webkit-appearance: none;\n					box-sizing: border-box;\n					position: absolute;\n					left: 0;\n					top: 16px;\n					z-index: 3;\n					width: 24px;\n					min-width: 24px;\n					height: 24px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 700 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				/* Enlarge the touch target without enlarging the visible X. */\n				.bcma-close::before {\n					content: "";\n					position: absolute;\n					inset: -5px;\n					border-radius: 9px;\n				}\n				.bcma-close:hover {\n					background: rgba(220, 38, 38, 0.18);\n					border-color: rgba(220, 38, 38, 0.55);\n					color: #fecaca;\n				}\n				.bcma-close.disabled {\n					opacity: 0.28;\n					cursor: not-allowed;\n				}\n				.bcma-close.disabled:hover {\n					background: transparent;\n					border-color: transparent;\n					color: #9ca3af;\n				}\n				.bcma-icon {\n					position: relative;\n					width: 40px;\n					height: 40px;\n					flex: 0 0 auto;\n					margin: 0 auto;\n				}\n				.bcma-acc {\n					width: 40px;\n					height: 40px;\n					min-width: 0;\n					flex: none;\n					display: grid;\n					place-items: center;\n					padding: 0;\n					overflow: visible;\n				}\n				.bcma-avatar {\n					font-weight: 700;\n					font-size: 14px;\n					line-height: 1;\n				}\n				.bcma-name {\n					width: 84px;\n					max-width: 84px;\n					font-size: 11px;\n					font-weight: 600;\n					line-height: 1.2;\n					text-align: center;\n					color: #e5e7eb;\n				}\n				.bcma-room {\n					width: 84px;\n					max-width: 84px;\n					font-size: 9px;\n					line-height: 1.2;\n					text-align: center;\n					color: #93c5fd;\n				}\n				.bcma-unread {\n					position: absolute;\n					top: -6px;\n					right: -6px;\n					min-width: 16px;\n					height: 16px;\n					padding: 0 4px;\n					box-sizing: content-box;\n					border-radius: 8px;\n					background: #6b7280;\n					color: #fff;\n					font: 700 10px/16px system-ui, -apple-system, "Segoe UI", sans-serif;\n					text-align: center;\n					white-space: nowrap;\n					box-shadow: 0 0 0 2px #141418;\n					pointer-events: none;\n				}\n				.bcma-unread.chat { background: #2563eb; }\n				.bcma-unread.whisper { background: #dc2626; }\n				.bcma-unread.muted { background: #6b7280; }\n				.bcma-unread.empty {\n					visibility: hidden;\n				}\n				.bcma-add {\n					width: 32px;\n					height: 32px;\n					margin: 12px 0 0;\n					font-size: 20px;\n					align-self: flex-start;\n					flex: 0 0 auto;\n				}\n\n				/* ===== v1.0.4 background-message feed ===== */\n				#bcma-feed-toggle {\n					appearance: none;\n					-webkit-appearance: none;\n					position: absolute;\n					left: 50%;\n					bottom: -15px;\n					transform: translateX(-50%);\n					z-index: 5;\n					width: 52px;\n					height: 16px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-top: 0;\n					border-radius: 0 0 8px 8px;\n					background: rgba(0,0,0,0.72);\n					color: #e5e7eb;\n					cursor: pointer;\n					font: 700 10px/12px system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				#bcma-feed-toggle:hover {\n					background: rgba(20,20,24,0.9);\n					color: #fff;\n				}\n				#bcma-feed {\n					position: absolute;\n					top: calc(100% + 17px);\n					left: 0;\n					z-index: 4;\n					width: 22em;\n					height: 19.6em; /* 14 lines at line-height 1.4 */\n					padding: 4px 6px;\n					box-sizing: content-box;\n					overflow: hidden;\n					border: 1px solid rgba(255,255,255,0.16);\n					border-radius: 10px;\n					background: rgba(0,0,0,0.72);\n					backdrop-filter: blur(5px);\n					color: #fff;\n					font-size: 11px;\n					line-height: 1.4;\n					text-align: left;\n					pointer-events: auto;\n				}\n				#bcma-feed[hidden] {\n					display: none;\n				}\n				.bcma-feed-line {\n					height: 1.4em;\n					line-height: 1.4;\n					white-space: nowrap;\n					overflow: hidden;\n					text-overflow: ellipsis;\n				}\n			\n\n				/* ===== v1.1.1 settings ===== */\n				#bcma-settings {\n					appearance: none;\n					-webkit-appearance: none;\n					position: absolute;\n					right: 4px;\n					bottom: 0;\n					z-index: 6;\n					width: 18px;\n					height: 18px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				#bcma-settings:hover {\n					background: rgba(255,255,255,0.1);\n					border-color: rgba(255,255,255,0.25);\n					color: #fff;\n				}\n				#bcma-settings-overlay {\n					position: fixed;\n					inset: 0;\n					z-index: 2147483647;\n					display: grid;\n					place-items: center;\n					background: rgba(0,0,0,0.45);\n					pointer-events: auto;\n				}\n				#bcma-settings-overlay[hidden] {\n					display: none;\n				}\n				#bcma-settings-panel {\n					width: 310px;\n					max-width: calc(100vw - 24px);\n					max-height: calc(100vh - 24px);\n					overflow-y: auto;\n					box-sizing: border-box;\n					padding: 10px 12px 12px;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 12px;\n					background: rgba(0,0,0,0.86);\n					box-shadow: 0 10px 40px rgba(0,0,0,0.5);\n					backdrop-filter: blur(8px);\n					color: #fff;\n					font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-settings-header {\n					display: flex;\n					align-items: center;\n					justify-content: space-between;\n					gap: 8px;\n					margin-bottom: 10px;\n				}\n				.bcma-settings-title {\n					margin: 0;\n					font-size: 16px;\n					font-weight: 700;\n					color: #fff;\n				}\n				#bcma-settings-close {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 26px;\n					height: 26px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #d1d5db;\n					cursor: pointer;\n					font: 700 18px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				#bcma-settings-close:hover {\n					background: rgba(220,38,38,0.2);\n					border-color: rgba(220,38,38,0.55);\n					color: #fecaca;\n				}\n				.bcma-settings-check {\n					display: flex;\n					align-items: center;\n					gap: 7px;\n					margin-bottom: 12px;\n					cursor: pointer;\n				}\n				.bcma-settings-check input {\n					accent-color: #3b82f6;\n				}\n				.bcma-settings-section-title {\n					margin: 0 0 7px;\n					padding-top: 9px;\n					border-top: 1px solid rgba(255,255,255,0.14);\n					font-size: 13px;\n					font-weight: 700;\n					color: #e5e7eb;\n				}\n				.bcma-settings-sound {\n					margin-bottom: 9px;\n				}\n				.bcma-settings-sound-title {\n					margin-bottom: 5px;\n					color: #93c5fd;\n					font-size: 12px;\n					font-weight: 600;\n				}\n				.bcma-settings-radio {\n					display: flex;\n					align-items: center;\n					gap: 6px;\n					margin: 3px 0;\n					cursor: pointer;\n				}\n				.bcma-settings-radio input {\n					accent-color: #3b82f6;\n				}\n\n				/* ===== v1.1.2 draggable settings + log export ===== */\n				#bcma-settings-panel {\n					position: absolute;\n					left: 50%;\n					top: 50%;\n					transform: translate(-50%, -50%);\n					margin: 0;\n				}\n				.bcma-settings-header {\n					cursor: grab;\n					user-select: none;\n					touch-action: none;\n				}\n				.bcma-settings-header:active {\n					cursor: grabbing;\n				}\n				.bcma-settings-log-info {\n					margin: 2px 0 8px;\n					padding: 6px 8px;\n					border: 1px solid rgba(255,255,255,0.1);\n					border-radius: 8px;\n					background: rgba(255,255,255,0.035);\n					font-size: 12px;\n					color: #cbd5e1;\n				}\n				.bcma-settings-log-row {\n					display: flex;\n					justify-content: space-between;\n					gap: 10px;\n					line-height: 1.6;\n				}\n				.bcma-settings-log-value {\n					color: #93c5fd;\n					text-align: right;\n					overflow: hidden;\n					text-overflow: ellipsis;\n					white-space: nowrap;\n				}\n				.bcma-settings-actions {\n					display: flex;\n					flex-wrap: wrap;\n					gap: 6px;\n					margin-top: 2px;\n				}\n				.bcma-settings-button,\n				.bcma-log-btn {\n					appearance: none;\n					-webkit-appearance: none;\n					margin: 0;\n					padding: 6px 9px;\n					border: 1px solid rgba(255,255,255,0.2);\n					border-radius: 7px;\n					background: #2a2d34;\n					color: #e5e7eb;\n					cursor: pointer;\n					font: 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-settings-button:hover,\n				.bcma-log-btn:hover {\n					background: #3a3f49;\n					border-color: rgba(255,255,255,0.35);\n				}\n				.bcma-settings-button.primary,\n				.bcma-log-btn.primary {\n					background: #1e3a5f;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				#bcma-log-overlay {\n					position: fixed;\n					inset: 0;\n					z-index: 2147483647;\n					display: grid;\n					place-items: center;\n					background: rgba(0,0,0,0.45);\n					pointer-events: auto;\n				}\n				#bcma-log-overlay[hidden] {\n					display: none;\n				}\n				#bcma-log-panel {\n					width: 340px;\n					max-width: calc(100vw - 24px);\n					max-height: calc(100vh - 24px);\n					overflow-y: auto;\n					box-sizing: border-box;\n					padding: 10px 12px 12px;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 12px;\n					background: rgba(0,0,0,0.88);\n					box-shadow: 0 10px 40px rgba(0,0,0,0.5);\n					backdrop-filter: blur(8px);\n					color: #fff;\n					font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-log-header {\n					display: flex;\n					align-items: center;\n					justify-content: space-between;\n					gap: 8px;\n					margin-bottom: 6px;\n				}\n				.bcma-log-title {\n					margin: 0;\n					font-size: 16px;\n					font-weight: 700;\n				}\n				#bcma-log-close {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 26px;\n					height: 26px;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #d1d5db;\n					cursor: pointer;\n					font: 700 18px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				#bcma-log-close:hover {\n					background: rgba(220,38,38,0.2);\n					border-color: rgba(220,38,38,0.55);\n					color: #fecaca;\n				}\n				.bcma-log-source {\n					margin-bottom: 10px;\n					color: #93c5fd;\n					font-size: 12px;\n				}\n				.bcma-log-field {\n					margin-bottom: 8px;\n				}\n				.bcma-log-field[hidden] {\n					display: none;\n				}\n				.bcma-log-field-title {\n					margin: 8px 0 4px;\n					color: #e5e7eb;\n					font-size: 12px;\n					font-weight: 700;\n				}\n				.bcma-log-inline {\n					display: flex;\n					flex-wrap: wrap;\n					gap: 10px;\n				}\n				.bcma-log-check {\n					display: flex;\n					align-items: center;\n					gap: 6px;\n					margin: 4px 0;\n					cursor: pointer;\n				}\n				.bcma-log-check input {\n					accent-color: #3b82f6;\n				}\n				.bcma-log-footer {\n					display: flex;\n					justify-content: flex-end;\n					gap: 7px;\n					margin-top: 12px;\n				}\n\n				#bcma-settings-overlay:not([hidden]) {\n					display: block;\n				}\n\n				/* ===== v1.2.0 room actions ===== */\n				.bcma-room-actions {\n					position: absolute;\n					bottom: 1px;\n					left: 50%;\n					z-index: 6;\n					display: flex;\n					gap: 3px;\n					padding: 2px;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 6px;\n					background: rgba(0,0,0,0.86);\n					box-shadow: 0 2px 10px rgba(0,0,0,0.45);\n					transform: translateX(-50%) translateY(3px);\n					opacity: 0;\n					visibility: hidden;\n					pointer-events: none;\n					transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease;\n				}\n				.bcma-account:hover .bcma-room-actions,\n				.bcma-account:focus-within .bcma-room-actions {\n					opacity: 1;\n					visibility: visible;\n					pointer-events: auto;\n					transform: translateX(-50%) translateY(0);\n				}\n				.bcma-room-action {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 20px;\n					height: 20px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 5px;\n					background: #2a2d34;\n					color: #e5e7eb;\n					cursor: pointer;\n					font: 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-room-action:hover {\n					background: #3b82f6;\n					border-color: #93c5fd;\n					color: #fff;\n				}\n				.bcma-room-action:disabled {\n					opacity: 0.45;\n					cursor: wait;\n				}\n				@media (hover: none) {\n					.bcma-room-actions {\n						opacity: 1;\n						visibility: visible;\n						pointer-events: auto;\n						transform: translateX(-50%) translateY(0);\n					}\n				}\n\n				/* ===== v1.2.2 collapsible account bar ===== */\n				#bcma-bar-toggle {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 16px;\n					height: 16px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 5px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 700 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					align-self: center;\n					flex: 0 0 auto;\n					outline: none;\n				}\n				#bcma-bar-toggle:hover {\n					background: rgba(255,255,255,0.1);\n					border-color: rgba(255,255,255,0.22);\n					color: #fff;\n				}\n				#bcma-bar.collapsed {\n					width: 52px;\n					min-width: 52px;\n					max-width: 52px;\n					padding: 3px 0 0;\n					gap: 0;\n					flex-direction: column;\n					align-items: center;\n				}\n				#bcma-bar.collapsed #bcma-bar-toggle {\n					width: 100%;\n					height: 24px;\n					border-radius: 9px;\n					background: rgba(255,255,255,0.07);\n					color: #e5e7eb;\n					font-size: 16px;\n				}\n				#bcma-bar.collapsed #bcma-drag,\n				#bcma-bar.collapsed #bcma-list,\n				#bcma-bar.collapsed #bcma-settings {\n					display: none;\n				}\n\n				#bcma-bar-toggle {\n					position: relative;\n				}\n				#bcma-bar-toggle::before {\n					content: "";\n					position: absolute;\n					left: -3px;\n					right: -3px;\n					top: 50%;\n					height: 40px;\n					transform: translateY(-50%);\n					border-radius: 8px;\n				}\n				#bcma-bar-toggle:hover::before {\n					background: rgba(255,255,255,0.08);\n				}\n				#bcma-bar.collapsed #bcma-bar-toggle::before {\n					display: none;\n				}\n\n				/* ===== v1.3.0 settings tabs + broadcast UI ===== */\n				#bcma-settings-panel {\n					width: 380px;\n				}\n				.bcma-settings-tabs {\n					display: flex;\n					gap: 4px;\n					margin: 2px 0 10px;\n					padding-bottom: 6px;\n					border-bottom: 1px solid rgba(255,255,255,0.14);\n				}\n				.bcma-settings-tab {\n					appearance: none;\n					-webkit-appearance: none;\n					flex: 1 1 0;\n					margin: 0;\n					padding: 6px 8px;\n					border: 1px solid rgba(255,255,255,0.16);\n					border-radius: 7px;\n					background: #242830;\n					color: #cbd5e1;\n					cursor: pointer;\n					font: 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-settings-tab:hover {\n					background: #303641;\n					color: #fff;\n				}\n				.bcma-settings-tab.active {\n					background: #1e3a5f;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				.bcma-settings-page[hidden] {\n					display: none;\n				}\n				.bcma-broadcast-intro {\n					margin: 0 0 8px;\n					color: #9ca3af;\n					font-size: 11px;\n					line-height: 1.4;\n				}\n				.bcma-broadcast-toolbar {\n					display: flex;\n					justify-content: flex-end;\n					margin-bottom: 6px;\n				}\n				.bcma-broadcast-list {\n					max-height: 270px;\n					overflow-y: auto;\n					overflow-x: hidden;\n				}\n				.bcma-broadcast-empty {\n					padding: 12px 4px;\n					color: #6b7280;\n					font-size: 12px;\n					text-align: center;\n				}\n				.bcma-broadcast-head,\n				.bcma-broadcast-row {\n					display: grid;\n					grid-template-columns: 24px minmax(0,1fr) minmax(0,1fr) 72px 20px;\n					gap: 4px;\n					align-items: center;\n				}\n				.bcma-broadcast-head {\n					padding: 3px 0 4px;\n					color: #9ca3af;\n					font-size: 10px;\n					text-align: center;\n				}\n				.bcma-broadcast-row {\n					padding: 4px 0;\n					border-top: 1px solid rgba(255,255,255,0.07);\n				}\n				.bcma-broadcast-number {\n					color: #93c5fd;\n					font-size: 11px;\n					text-align: center;\n				}\n				.bcma-broadcast-endpoint {\n					display: flex;\n					align-items: center;\n					gap: 2px;\n					min-width: 0;\n					color: #9ca3af;\n					font-size: 10px;\n				}\n				.bcma-broadcast-select {\n					width: 100%;\n					min-width: 0;\n					margin: 0;\n					padding: 3px 3px;\n					border: 1px solid #374151;\n					border-radius: 5px;\n					background: #1f232b;\n					color: #e5e7eb;\n					font: 10px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-broadcast-select:focus {\n					border-color: #60a5fa;\n				}\n				.bcma-broadcast-visibility {\n					width: 100%;\n					min-width: 0;\n				}\n				.bcma-broadcast-remove {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 20px;\n					height: 20px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 5px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 700 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-broadcast-remove:hover {\n					background: rgba(220,38,38,0.18);\n					border-color: rgba(220,38,38,0.55);\n					color: #fecaca;\n				}\n';
+  var styles_default = '\n				#bcma-bar {\n					position: fixed;\n					top: 8px;\n					left: 50%;\n					transform: translateX(-50%);\n					z-index: 2147483647;\n					display: flex;\n					align-items: flex-start;\n					gap: 6px;\n					padding: 5px 7px;\n					box-sizing: border-box;\n					max-width: calc(100vw - 16px);\n					border: 1px solid rgba(255,255,255,0.14);\n					border-radius: 12px;\n					background: rgba(18,19,24,0.88);\n					box-shadow: 0 6px 24px rgba(0,0,0,0.35);\n					backdrop-filter: blur(8px);\n					font: 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					color: #fff;\n					user-select: none;\n					pointer-events: auto;\n				}\n				#bcma-drag {\n					cursor: grab;\n					opacity: 0.55;\n					padding: 0 2px;\n					font-size: 16px;\n					line-height: 1;\n				}\n				#bcma-drag:active { cursor: grabbing; }\n				#bcma-list {\n					display: flex;\n					align-items: flex-start;\n					gap: 8px;\n					max-width: calc(100vw - 70px);\n					overflow-x: auto;\n					overflow-y: hidden;\n					scrollbar-width: thin;\n				}\n				.bcma-account {\n					display: flex;\n					flex-direction: column;\n					align-items: center;\n					gap: 3px;\n					min-width: 48px;\n					max-width: 76px;\n					flex: 0 0 auto;\n				}\n				.bcma-acc, .bcma-add {\n					appearance: none;\n					-webkit-appearance: none;\n					box-sizing: border-box;\n					margin: 0;\n					padding: 0;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 10px;\n					background: #2a2d34;\n					color: #fff;\n					cursor: pointer;\n					font: inherit;\n					outline: none;\n				}\n				.bcma-acc {\n					position: relative;\n					width: 40px;\n					height: 40px;\n					display: grid;\n					place-items: center;\n					transition: opacity 120ms ease, filter 120ms ease, background 120ms ease;\n				}\n				.bcma-acc:hover, .bcma-add:hover {\n					background: #3a3f49;\n					border-color: rgba(255,255,255,0.35);\n				}\n				.bcma-acc.active {\n					background: #1e3a5f;\n					border-color: #93c5fd;\n					box-shadow: 0 0 0 2px rgba(59,130,246,0.75);\n				}\n				.bcma-acc.online {\n					background: #2f3d33;\n					border-color: rgba(74,222,128,0.55);\n					box-shadow: 0 0 10px rgba(74,222,128,0.16);\n				}\n				.bcma-acc.active.online {\n					background: #1e3a5f;\n					border-color: #93c5fd;\n					box-shadow: 0 0 0 2px rgba(59,130,246,0.75), 0 0 12px rgba(74,222,128,0.2);\n				}\n				.bcma-acc.offline {\n					opacity: 0.38;\n					filter: grayscale(0.75);\n				}\n				.bcma-name, .bcma-room {\n					max-width: 76px;\n					overflow: hidden;\n					text-overflow: ellipsis;\n					white-space: nowrap;\n					text-align: center;\n					line-height: 1.2;\n				}\n				.bcma-name {\n					font-size: 11px;\n					font-weight: 600;\n					color: #e5e7eb;\n				}\n				.bcma-room {\n					font-size: 10px;\n					color: #93c5fd;\n				}\n				.bcma-name:empty, .bcma-room:empty {\n					display: none;\n				}\n				.bcma-account.offline .bcma-name,\n				.bcma-account.offline .bcma-room {\n					opacity: 0.55;\n				}\n				.bcma-add {\n					width: 32px;\n					height: 40px;\n					font-size: 20px;\n					line-height: 1;\n					color: #cbd5e1;\n					flex: 0 0 auto;\n				}\n				.bcma-frame {\n					position: fixed;\n					inset: 0;\n					width: 100%;\n					height: 100%;\n					border: 0;\n					background: #000;\n					z-index: 2147483000;\n				}\n\n				/* ===== v1.0.3 compact square tiles ===== */\n				#bcma-bar {\n					width: auto;\n					max-width: calc(100vw - 16px);\n					flex-direction: row;\n					align-items: flex-start;\n					gap: 6px;\n					padding: 5px 7px;\n				}\n				#bcma-drag {\n					text-align: left;\n					align-self: center;\n					padding: 0 2px;\n					font-size: 16px;\n				}\n				#bcma-list {\n					max-width: calc(100vw - 70px);\n					max-height: none;\n					flex-direction: row;\n					align-items: flex-start;\n					gap: 8px;\n					overflow-x: auto;\n					overflow-y: hidden;\n				}\n				.bcma-account {\n					position: relative;\n					width: 88px;\n					min-width: 88px;\n					max-width: 88px;\n					flex-direction: column;\n					align-items: center;\n					gap: 2px;\n					padding: 8px 0 0;\n					flex: 0 0 auto;\n				}\n				.bcma-close {\n					appearance: none;\n					-webkit-appearance: none;\n					box-sizing: border-box;\n					position: absolute;\n					left: 0;\n					top: 16px;\n					z-index: 3;\n					width: 24px;\n					min-width: 24px;\n					height: 24px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 700 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				/* Enlarge the touch target without enlarging the visible X. */\n				.bcma-close::before {\n					content: "";\n					position: absolute;\n					inset: -5px;\n					border-radius: 9px;\n				}\n				.bcma-close:hover {\n					background: rgba(220, 38, 38, 0.18);\n					border-color: rgba(220, 38, 38, 0.55);\n					color: #fecaca;\n				}\n				.bcma-close.disabled {\n					opacity: 0.28;\n					cursor: not-allowed;\n				}\n				.bcma-close.disabled:hover {\n					background: transparent;\n					border-color: transparent;\n					color: #9ca3af;\n				}\n				.bcma-icon {\n					position: relative;\n					width: 40px;\n					height: 40px;\n					flex: 0 0 auto;\n					margin: 0 auto;\n				}\n				.bcma-acc {\n					width: 40px;\n					height: 40px;\n					min-width: 0;\n					flex: none;\n					display: grid;\n					place-items: center;\n					padding: 0;\n					overflow: visible;\n				}\n				.bcma-avatar {\n					font-weight: 700;\n					font-size: 14px;\n					line-height: 1;\n				}\n				.bcma-name {\n					width: 84px;\n					max-width: 84px;\n					font-size: 11px;\n					font-weight: 600;\n					line-height: 1.2;\n					text-align: center;\n					color: #e5e7eb;\n				}\n				.bcma-room {\n					width: 84px;\n					max-width: 84px;\n					font-size: 9px;\n					line-height: 1.2;\n					text-align: center;\n					color: #93c5fd;\n				}\n				.bcma-unread {\n					position: absolute;\n					top: -6px;\n					right: -6px;\n					min-width: 16px;\n					height: 16px;\n					padding: 0 4px;\n					box-sizing: content-box;\n					border-radius: 8px;\n					background: #6b7280;\n					color: #fff;\n					font: 700 10px/16px system-ui, -apple-system, "Segoe UI", sans-serif;\n					text-align: center;\n					white-space: nowrap;\n					box-shadow: 0 0 0 2px #141418;\n					pointer-events: none;\n				}\n				.bcma-unread.chat { background: #2563eb; }\n				.bcma-unread.whisper { background: #dc2626; }\n				.bcma-unread.muted { background: #6b7280; }\n				.bcma-unread.empty {\n					visibility: hidden;\n				}\n				.bcma-add {\n					width: 32px;\n					height: 32px;\n					margin: 12px 0 0;\n					font-size: 20px;\n					align-self: flex-start;\n					flex: 0 0 auto;\n				}\n\n				/* ===== v1.0.4 background-message feed ===== */\n				#bcma-feed-toggle {\n					appearance: none;\n					-webkit-appearance: none;\n					position: absolute;\n					left: 50%;\n					bottom: -15px;\n					transform: translateX(-50%);\n					z-index: 5;\n					width: 52px;\n					height: 16px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-top: 0;\n					border-radius: 0 0 8px 8px;\n					background: rgba(0,0,0,0.72);\n					color: #e5e7eb;\n					cursor: pointer;\n					font: 700 10px/12px system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				#bcma-feed-toggle:hover {\n					background: rgba(20,20,24,0.9);\n					color: #fff;\n				}\n				#bcma-feed {\n					position: absolute;\n					top: calc(100% + 17px);\n					left: 0;\n					z-index: 4;\n					width: 22em;\n					height: 19.6em; /* 14 lines at line-height 1.4 */\n					padding: 4px 6px;\n					box-sizing: content-box;\n					overflow: hidden;\n					border: 1px solid rgba(255,255,255,0.16);\n					border-radius: 10px;\n					background: rgba(0,0,0,0.72);\n					backdrop-filter: blur(5px);\n					color: #fff;\n					font-size: 11px;\n					line-height: 1.4;\n					text-align: left;\n					pointer-events: auto;\n				}\n				#bcma-feed[hidden] {\n					display: none;\n				}\n				.bcma-feed-line {\n					height: 1.4em;\n					line-height: 1.4;\n					white-space: nowrap;\n					overflow: hidden;\n					text-overflow: ellipsis;\n				}\n			\n\n				/* ===== v1.1.1 settings ===== */\n				#bcma-settings {\n					appearance: none;\n					-webkit-appearance: none;\n					position: absolute;\n					right: 4px;\n					bottom: 0;\n					z-index: 6;\n					width: 18px;\n					height: 18px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				#bcma-settings:hover {\n					background: rgba(255,255,255,0.1);\n					border-color: rgba(255,255,255,0.25);\n					color: #fff;\n				}\n				#bcma-settings-overlay {\n					position: fixed;\n					inset: 0;\n					z-index: 2147483647;\n					display: grid;\n					place-items: center;\n					background: rgba(0,0,0,0.45);\n					pointer-events: auto;\n				}\n				#bcma-settings-overlay[hidden] {\n					display: none;\n				}\n				#bcma-settings-panel {\n					width: 310px;\n					max-width: calc(100vw - 24px);\n					max-height: calc(100vh - 24px);\n					overflow-y: auto;\n					box-sizing: border-box;\n					padding: 10px 12px 12px;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 12px;\n					background: rgba(0,0,0,0.86);\n					box-shadow: 0 10px 40px rgba(0,0,0,0.5);\n					backdrop-filter: blur(8px);\n					color: #fff;\n					font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-settings-header {\n					display: flex;\n					align-items: center;\n					justify-content: space-between;\n					gap: 8px;\n					margin-bottom: 10px;\n				}\n				.bcma-settings-title {\n					margin: 0;\n					font-size: 16px;\n					font-weight: 700;\n					color: #fff;\n				}\n				#bcma-settings-close {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 26px;\n					height: 26px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #d1d5db;\n					cursor: pointer;\n					font: 700 18px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				#bcma-settings-close:hover {\n					background: rgba(220,38,38,0.2);\n					border-color: rgba(220,38,38,0.55);\n					color: #fecaca;\n				}\n				.bcma-settings-check {\n					display: flex;\n					align-items: center;\n					gap: 7px;\n					margin-bottom: 12px;\n					cursor: pointer;\n				}\n				.bcma-settings-check input {\n					accent-color: #3b82f6;\n				}\n				.bcma-settings-section-title {\n					margin: 0 0 7px;\n					padding-top: 9px;\n					border-top: 1px solid rgba(255,255,255,0.14);\n					font-size: 13px;\n					font-weight: 700;\n					color: #e5e7eb;\n				}\n				.bcma-settings-sound {\n					margin-bottom: 9px;\n				}\n				.bcma-settings-sound-title {\n					margin-bottom: 5px;\n					color: #93c5fd;\n					font-size: 12px;\n					font-weight: 600;\n				}\n				.bcma-settings-radio {\n					display: flex;\n					align-items: center;\n					gap: 6px;\n					margin: 3px 0;\n					cursor: pointer;\n				}\n				.bcma-settings-radio input {\n					accent-color: #3b82f6;\n				}\n\n				/* ===== v1.1.2 draggable settings + log export ===== */\n				#bcma-settings-panel {\n					position: absolute;\n					left: 50%;\n					top: 50%;\n					transform: translate(-50%, -50%);\n					margin: 0;\n				}\n				.bcma-settings-header {\n					cursor: grab;\n					user-select: none;\n					touch-action: none;\n				}\n				.bcma-settings-header:active {\n					cursor: grabbing;\n				}\n				.bcma-settings-log-info {\n					margin: 2px 0 8px;\n					padding: 6px 8px;\n					border: 1px solid rgba(255,255,255,0.1);\n					border-radius: 8px;\n					background: rgba(255,255,255,0.035);\n					font-size: 12px;\n					color: #cbd5e1;\n				}\n				.bcma-settings-log-row {\n					display: flex;\n					justify-content: space-between;\n					gap: 10px;\n					line-height: 1.6;\n				}\n				.bcma-settings-log-value {\n					color: #93c5fd;\n					text-align: right;\n					overflow: hidden;\n					text-overflow: ellipsis;\n					white-space: nowrap;\n				}\n				.bcma-settings-actions {\n					display: flex;\n					flex-wrap: wrap;\n					gap: 6px;\n					margin-top: 2px;\n				}\n				.bcma-settings-button,\n				.bcma-log-btn {\n					appearance: none;\n					-webkit-appearance: none;\n					margin: 0;\n					padding: 6px 9px;\n					border: 1px solid rgba(255,255,255,0.2);\n					border-radius: 7px;\n					background: #2a2d34;\n					color: #e5e7eb;\n					cursor: pointer;\n					font: 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-settings-button:hover,\n				.bcma-log-btn:hover {\n					background: #3a3f49;\n					border-color: rgba(255,255,255,0.35);\n				}\n				.bcma-settings-button.primary,\n				.bcma-log-btn.primary {\n					background: #1e3a5f;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				#bcma-log-overlay {\n					position: fixed;\n					inset: 0;\n					z-index: 2147483647;\n					display: grid;\n					place-items: center;\n					background: rgba(0,0,0,0.45);\n					pointer-events: auto;\n				}\n				#bcma-log-overlay[hidden] {\n					display: none;\n				}\n				#bcma-log-panel {\n					width: 340px;\n					max-width: calc(100vw - 24px);\n					max-height: calc(100vh - 24px);\n					overflow-y: auto;\n					box-sizing: border-box;\n					padding: 10px 12px 12px;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 12px;\n					background: rgba(0,0,0,0.88);\n					box-shadow: 0 10px 40px rgba(0,0,0,0.5);\n					backdrop-filter: blur(8px);\n					color: #fff;\n					font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-log-header {\n					display: flex;\n					align-items: center;\n					justify-content: space-between;\n					gap: 8px;\n					margin-bottom: 6px;\n				}\n				.bcma-log-title {\n					margin: 0;\n					font-size: 16px;\n					font-weight: 700;\n				}\n				#bcma-log-close {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 26px;\n					height: 26px;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #d1d5db;\n					cursor: pointer;\n					font: 700 18px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				#bcma-log-close:hover {\n					background: rgba(220,38,38,0.2);\n					border-color: rgba(220,38,38,0.55);\n					color: #fecaca;\n				}\n				.bcma-log-source {\n					margin-bottom: 10px;\n					color: #93c5fd;\n					font-size: 12px;\n				}\n				.bcma-log-field {\n					margin-bottom: 8px;\n				}\n				.bcma-log-field[hidden] {\n					display: none;\n				}\n				.bcma-log-field-title {\n					margin: 8px 0 4px;\n					color: #e5e7eb;\n					font-size: 12px;\n					font-weight: 700;\n				}\n				.bcma-log-inline {\n					display: flex;\n					flex-wrap: wrap;\n					gap: 10px;\n				}\n				.bcma-log-check {\n					display: flex;\n					align-items: center;\n					gap: 6px;\n					margin: 4px 0;\n					cursor: pointer;\n				}\n				.bcma-log-check input {\n					accent-color: #3b82f6;\n				}\n				.bcma-log-footer {\n					display: flex;\n					justify-content: flex-end;\n					gap: 7px;\n					margin-top: 12px;\n				}\n\n				#bcma-settings-overlay:not([hidden]) {\n					display: block;\n				}\n\n				/* ===== v1.2.0 room actions ===== */\n				.bcma-room-actions {\n					position: absolute;\n					bottom: 1px;\n					left: 50%;\n					z-index: 6;\n					display: flex;\n					gap: 3px;\n					padding: 2px;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 6px;\n					background: rgba(0,0,0,0.86);\n					box-shadow: 0 2px 10px rgba(0,0,0,0.45);\n					transform: translateX(-50%) translateY(3px);\n					opacity: 0;\n					visibility: hidden;\n					pointer-events: none;\n					transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease;\n				}\n				.bcma-account:hover .bcma-room-actions,\n				.bcma-account:focus-within .bcma-room-actions {\n					opacity: 1;\n					visibility: visible;\n					pointer-events: auto;\n					transform: translateX(-50%) translateY(0);\n				}\n				.bcma-room-action {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 20px;\n					height: 20px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 5px;\n					background: #2a2d34;\n					color: #e5e7eb;\n					cursor: pointer;\n					font: 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-room-action:hover {\n					background: #3b82f6;\n					border-color: #93c5fd;\n					color: #fff;\n				}\n				.bcma-room-action:disabled {\n					opacity: 0.45;\n					cursor: wait;\n				}\n				@media (hover: none) {\n					.bcma-room-actions {\n						opacity: 1;\n						visibility: visible;\n						pointer-events: auto;\n						transform: translateX(-50%) translateY(0);\n					}\n				}\n\n				/* ===== v1.2.2 collapsible account bar ===== */\n				#bcma-bar-toggle {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 16px;\n					height: 16px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 5px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 700 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					align-self: center;\n					flex: 0 0 auto;\n					outline: none;\n				}\n				#bcma-bar-toggle:hover {\n					background: rgba(255,255,255,0.1);\n					border-color: rgba(255,255,255,0.22);\n					color: #fff;\n				}\n				#bcma-bar.collapsed {\n					width: 52px;\n					min-width: 52px;\n					max-width: 52px;\n					padding: 3px 0 0;\n					gap: 0;\n					flex-direction: column;\n					align-items: center;\n				}\n				#bcma-bar.collapsed #bcma-bar-toggle {\n					width: 100%;\n					height: 24px;\n					border-radius: 9px;\n					background: rgba(255,255,255,0.07);\n					color: #e5e7eb;\n					font-size: 16px;\n				}\n				#bcma-bar.collapsed #bcma-drag,\n				#bcma-bar.collapsed #bcma-list,\n				#bcma-bar.collapsed #bcma-settings {\n					display: none;\n				}\n\n				#bcma-bar-toggle {\n					position: relative;\n				}\n				#bcma-bar-toggle::before {\n					content: "";\n					position: absolute;\n					left: -3px;\n					right: -3px;\n					top: 50%;\n					height: 40px;\n					transform: translateY(-50%);\n					border-radius: 8px;\n				}\n				#bcma-bar-toggle:hover::before {\n					background: rgba(255,255,255,0.08);\n				}\n				#bcma-bar.collapsed #bcma-bar-toggle::before {\n					display: none;\n				}\n\n				/* ===== v1.3.0 settings tabs + broadcast UI ===== */\n				#bcma-settings-panel {\n					width: 380px;\n				}\n				.bcma-settings-tabs {\n					display: flex;\n					gap: 4px;\n					margin: 2px 0 10px;\n					padding-bottom: 6px;\n					border-bottom: 1px solid rgba(255,255,255,0.14);\n				}\n				.bcma-settings-tab {\n					appearance: none;\n					-webkit-appearance: none;\n					flex: 1 1 0;\n					margin: 0;\n					padding: 6px 8px;\n					border: 1px solid rgba(255,255,255,0.16);\n					border-radius: 7px;\n					background: #242830;\n					color: #cbd5e1;\n					cursor: pointer;\n					font: 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-settings-tab:hover {\n					background: #303641;\n					color: #fff;\n				}\n				.bcma-settings-tab.active {\n					background: #1e3a5f;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				.bcma-settings-page[hidden] {\n					display: none;\n				}\n				.bcma-broadcast-intro {\n					margin: 0 0 8px;\n					color: #9ca3af;\n					font-size: 11px;\n					line-height: 1.4;\n				}\n				.bcma-broadcast-toolbar {\n					display: flex;\n					justify-content: flex-end;\n					margin-bottom: 6px;\n				}\n				.bcma-broadcast-list {\n					max-height: 270px;\n					overflow-y: auto;\n					overflow-x: hidden;\n				}\n				.bcma-broadcast-empty {\n					padding: 12px 4px;\n					color: #6b7280;\n					font-size: 12px;\n					text-align: center;\n				}\n				.bcma-broadcast-head,\n				.bcma-broadcast-row {\n					display: grid;\n					grid-template-columns: 24px minmax(0,1fr) minmax(0,1fr) 72px 20px;\n					gap: 4px;\n					align-items: center;\n				}\n				.bcma-broadcast-head {\n					padding: 3px 0 4px;\n					color: #9ca3af;\n					font-size: 10px;\n					text-align: center;\n				}\n				.bcma-broadcast-row {\n					padding: 4px 0;\n					border-top: 1px solid rgba(255,255,255,0.07);\n				}\n				.bcma-broadcast-number {\n					color: #93c5fd;\n					font-size: 11px;\n					text-align: center;\n				}\n				.bcma-broadcast-endpoint {\n					display: flex;\n					align-items: center;\n					gap: 2px;\n					min-width: 0;\n					color: #9ca3af;\n					font-size: 10px;\n				}\n				.bcma-broadcast-select {\n					width: 100%;\n					min-width: 0;\n					margin: 0;\n					padding: 3px 3px;\n					border: 1px solid #374151;\n					border-radius: 5px;\n					background: #1f232b;\n					color: #e5e7eb;\n					font: 10px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-broadcast-select:focus {\n					border-color: #60a5fa;\n				}\n				.bcma-broadcast-visibility {\n					width: 100%;\n					min-width: 0;\n				}\n				.bcma-broadcast-remove {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 20px;\n					height: 20px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 5px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 700 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-broadcast-remove:hover {\n					background: rgba(220,38,38,0.18);\n					border-color: rgba(220,38,38,0.55);\n					color: #fecaca;\n				}\n\n				/* ===== v1.4.0 quick pane ===== */\n				.bcma-quick-picker {\n					display: flex;\n					align-items: center;\n					gap: 6px;\n					margin-bottom: 7px;\n					color: #9ca3af;\n					font-size: 11px;\n				}\n				.bcma-quick-select {\n					flex: 1 1 auto;\n					min-width: 0;\n					margin: 0;\n					padding: 4px 5px;\n					border: 1px solid #374151;\n					border-radius: 5px;\n					background: #1f232b;\n					color: #e5e7eb;\n					font: 11px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-quick-select:focus {\n					border-color: #60a5fa;\n				}\n				.bcma-quick-status {\n					min-height: 15px;\n					margin-bottom: 3px;\n					color: #93c5fd;\n					font-size: 11px;\n				}\n				.bcma-quick-status.error {\n					color: #fca5a5;\n				}\n				.bcma-quick-body {\n					display: flex;\n					flex-direction: column;\n					gap: 1px;\n				}\n				.bcma-quick-row {\n					display: grid;\n					grid-template-columns: 48px 40px minmax(0,1fr) 40px 48px;\n					gap: 3px;\n					align-items: center;\n					padding: 4px 0;\n					border-top: 1px solid rgba(255,255,255,0.07);\n				}\n				.bcma-quick-row-action {\n					grid-template-columns: minmax(0,1fr) auto;\n				}\n				.bcma-quick-value {\n					min-width: 0;\n					overflow: hidden;\n					color: #e5e7eb;\n					font-size: 11px;\n					text-align: center;\n					text-overflow: ellipsis;\n					white-space: nowrap;\n				}\n				.bcma-quick-row-action .bcma-quick-value {\n					text-align: left;\n				}\n				.bcma-quick-btn {\n					appearance: none;\n					-webkit-appearance: none;\n					box-sizing: border-box;\n					width: 100%;\n					height: 22px;\n					margin: 0;\n					padding: 0 3px;\n					border: 1px solid #374151;\n					border-radius: 5px;\n					background: #242830;\n					color: #cbd5e1;\n					cursor: pointer;\n					font: 10px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-quick-btn:hover {\n					background: #303641;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				.bcma-quick-btn.primary {\n					padding: 0 8px;\n					background: #1e3a5f;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				.bcma-quick-btn:disabled {\n					opacity: 0.35;\n					cursor: not-allowed;\n				}\n				.bcma-quick-note {\n					padding: 5px 0 2px;\n					color: #9ca3af;\n					font-size: 10px;\n					line-height: 1.4;\n				}\n';
 
   // src/parent/toolbar.js
   function createToolbar({ state, feed, handlers }) {
@@ -1893,15 +1893,21 @@ ${status}` + (acc.room ? `
     if (!ts) return "\u6682\u65E0\u7F13\u5B58";
     return new Date(ts).toLocaleString();
   }
-  function createSettingsDialog({ settings, onChange, logger, logDialog, getAccounts }) {
+  function createSettingsDialog({ settings, onChange, logger, logDialog, getAccounts, quick }) {
     let overlay;
     let panel;
     let generalPane;
     let broadcastPane;
+    let quickPane;
     let tabBar;
     let channelsList;
     let activeTab = "general";
     let lastBroadcastSignature = "";
+    let quickKey = null;
+    let quickSelect;
+    let quickBody;
+    let quickStatus;
+    let quickBusy = false;
     let autoInput;
     let logEnabledInput;
     let cacheStart;
@@ -2019,7 +2025,7 @@ ${status}` + (acc.room ? `
       return `[${index + 1}-${acc.name || "\u7A7A"}-${acc.room || "\u7A7A"}]`;
     }
     function setTab(tab) {
-      activeTab = tab === "broadcast" ? "broadcast" : "general";
+      activeTab = tab === "broadcast" || tab === "quick" ? tab : "general";
       if (tabBar) {
         for (const button of tabBar.querySelectorAll(".bcma-settings-tab")) {
           const active = button.dataset.tab === activeTab;
@@ -2029,7 +2035,9 @@ ${status}` + (acc.room ? `
       }
       if (generalPane) generalPane.hidden = activeTab !== "general";
       if (broadcastPane) broadcastPane.hidden = activeTab !== "broadcast";
+      if (quickPane) quickPane.hidden = activeTab !== "quick";
       if (activeTab === "broadcast") renderChannels();
+      if (activeTab === "quick") refreshQuick();
     }
     function paneKey(value, exclude) {
       const key = Number(value);
@@ -2229,6 +2237,176 @@ ${status}` + (acc.room ? `
         emit();
         if (activeTab === "broadcast") renderChannels();
       }
+      if (quickKey === key) quickKey = null;
+      if (activeTab === "quick") refreshQuick();
+    }
+    function quickLabel(acc, index) {
+      return `[${index + 1}-${acc.name || "\u7A7A"}]`;
+    }
+    function populateQuickSelect() {
+      const list = accounts();
+      if (!list.length) {
+        quickKey = null;
+        if (quickSelect) quickSelect.replaceChildren();
+        return;
+      }
+      if (!quickKey || !list.some((acc) => acc.key === quickKey)) quickKey = list[0].key;
+      if (!quickSelect) return;
+      quickSelect.replaceChildren();
+      list.forEach((acc, index) => {
+        const option = document.createElement("option");
+        option.value = String(acc.key);
+        option.textContent = quickLabel(acc, index);
+        quickSelect.appendChild(option);
+      });
+      quickSelect.value = String(quickKey);
+    }
+    function quickButton(text, title, onClick, disabled = false) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "bcma-quick-btn";
+      button.textContent = text;
+      button.title = title;
+      button.disabled = disabled;
+      button.addEventListener("click", onClick);
+      return button;
+    }
+    function setQuickStatus(text, error = false) {
+      if (!quickStatus) return;
+      quickStatus.textContent = text || "";
+      quickStatus.classList.toggle("error", error);
+    }
+    function renderQuickState(state) {
+      if (!quickBody) return;
+      quickBody.replaceChildren();
+      if (!state) {
+        setQuickStatus("\u8BE5\u7A97\u683C\u5C1A\u672A\u767B\u5F55\u6216\u89D2\u8272\u6570\u636E\u4E0D\u53EF\u7528\u3002", true);
+        return;
+      }
+      setQuickStatus(state.error || "", !!state.error);
+      const moneyRow = document.createElement("div");
+      moneyRow.className = "bcma-quick-row";
+      moneyRow.append(quickButton("-10000", "\u91D1\u94B1 -10000", () => runQuick({ type: "money", delta: -1e4 })));
+      moneyRow.append(quickButton("-100", "\u91D1\u94B1 -100", () => runQuick({ type: "money", delta: -100 })));
+      const moneyValue = document.createElement("span");
+      moneyValue.className = "bcma-quick-value";
+      moneyValue.textContent = `\u91D1\u94B1:${state.money}`;
+      moneyRow.append(moneyValue);
+      moneyRow.append(quickButton("+100", "\u91D1\u94B1 +100", () => runQuick({ type: "money", delta: 100 })));
+      moneyRow.append(quickButton("+10000", "\u91D1\u94B1 +10000", () => runQuick({ type: "money", delta: 1e4 })));
+      quickBody.appendChild(moneyRow);
+      for (const skill of state.skills) {
+        const row = document.createElement("div");
+        row.className = "bcma-quick-row";
+        row.append(quickButton("-10", `${skill.type} -10`, () => runQuick({
+          type: "skill",
+          skill: skill.type,
+          delta: -10
+        }), skill.level <= 0));
+        row.append(quickButton("-1", `${skill.type} -1`, () => runQuick({
+          type: "skill",
+          skill: skill.type,
+          delta: -1
+        }), skill.level <= 0));
+        const value = document.createElement("span");
+        value.className = "bcma-quick-value";
+        value.textContent = `${skill.type}:${skill.level}`;
+        row.append(value);
+        row.append(quickButton("+1", `${skill.type} +1`, () => runQuick({
+          type: "skill",
+          skill: skill.type,
+          delta: 1
+        }), skill.level >= 10));
+        row.append(quickButton("+10", `${skill.type} +10`, () => runQuick({
+          type: "skill",
+          skill: skill.type,
+          delta: 10
+        }), skill.level >= 10));
+        quickBody.appendChild(row);
+      }
+      const wardrobeRow = document.createElement("div");
+      wardrobeRow.className = "bcma-quick-row bcma-quick-row-action";
+      const wardrobe = document.createElement("span");
+      wardrobe.className = "bcma-quick-value";
+      wardrobe.textContent = state.hasWardrobe ? "\u8863\u67DC:\u6709\u8863\u67DC" : "\u8863\u67DC:\u65E0\u8863\u67DC";
+      wardrobeRow.append(wardrobe);
+      const getWardrobe = quickButton("\u83B7\u53D6\u8863\u67DC", "\u628A\u5F53\u524D\u5916\u89C2\u4FDD\u5B58\u5230\u8863\u67DC", () => runQuick({ type: "wardrobe" }));
+      getWardrobe.classList.add("primary");
+      getWardrobe.disabled = state.hasWardrobe;
+      wardrobeRow.append(getWardrobe);
+      quickBody.appendChild(wardrobeRow);
+      const itemsRow = document.createElement("div");
+      itemsRow.className = "bcma-quick-row bcma-quick-row-action";
+      const items = document.createElement("span");
+      items.className = "bcma-quick-value";
+      items.dataset.quickItems = "1";
+      items.textContent = `\u7269\u54C1:${state.ownedItems}/${state.totalItems}`;
+      itemsRow.append(items);
+      const getItems = quickButton("\u83B7\u53D6\u6240\u6709\u7269\u54C1", "\u83B7\u53D6\u5168\u90E8\u7269\u54C1\uFF08\u6BCF\u4EF6\u95F4\u9694 100ms\uFF09", () => runQuick({
+        type: "items",
+        onProgress: ({ owned, total }) => {
+          items.textContent = `\u7269\u54C1:${owned}/${total}`;
+        }
+      }));
+      getItems.classList.add("primary");
+      getItems.disabled = state.ownedItems >= state.totalItems;
+      itemsRow.append(getItems);
+      quickBody.appendChild(itemsRow);
+      const note = document.createElement("div");
+      note.className = "bcma-quick-note";
+      note.textContent = "\uFF08\u53EF\u83B7\u53D6\u7684\u7269\u54C1\u6570\u91CF\u5E94\u5F53\u8FDC\u5C0F\u4E8E\u603B\u6570\u91CF\uFF0C\u529F\u80FD\u505C\u6B62\u5373\u4E3A\u83B7\u53D6\u5B8C\u6BD5\uFF09";
+      quickBody.appendChild(note);
+    }
+    async function runQuick(action) {
+      if (quickBusy || !quickKey || !quick) return;
+      quickBusy = true;
+      if (quickSelect) quickSelect.disabled = true;
+      quickBody?.querySelectorAll("button").forEach((button) => {
+        button.disabled = true;
+      });
+      setQuickStatus("\u5904\u7406\u4E2D\u2026");
+      let rendered = false;
+      try {
+        const state = await Promise.resolve(quick.action(quickKey, action));
+        if (state) {
+          renderQuickState(state);
+          rendered = true;
+        } else {
+          setQuickStatus("\u64CD\u4F5C\u5931\u8D25\uFF1A\u7A97\u683C\u5C1A\u672A\u767B\u5F55\u3002", true);
+        }
+      } catch (err) {
+        console.error("[BC Multi] quick action failed", err);
+        setQuickStatus("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u67E5\u770B\u63A7\u5236\u53F0\u3002", true);
+      } finally {
+        quickBusy = false;
+        if (quickSelect) quickSelect.disabled = false;
+        if (!rendered && activeTab === "quick") refreshQuick();
+      }
+    }
+    function refreshQuick() {
+      if (!overlay || overlay.hidden || activeTab !== "quick" || quickBusy) return;
+      populateQuickSelect();
+      const state = quickKey && quick ? quick.getState(quickKey) : null;
+      renderQuickState(state);
+    }
+    function buildQuickPane() {
+      quickPane.replaceChildren();
+      const picker = document.createElement("label");
+      picker.className = "bcma-quick-picker";
+      picker.appendChild(document.createTextNode("\u7A97\u683C "));
+      quickSelect = document.createElement("select");
+      quickSelect.className = "bcma-quick-select";
+      quickSelect.addEventListener("change", () => {
+        quickKey = Number(quickSelect.value) || null;
+        refreshQuick();
+      });
+      picker.appendChild(quickSelect);
+      quickStatus = document.createElement("div");
+      quickStatus.className = "bcma-quick-status";
+      quickBody = document.createElement("div");
+      quickBody.className = "bcma-quick-body";
+      quickPane.append(picker, quickStatus, quickBody);
+      refreshQuick();
     }
     function mount() {
       overlay = document.createElement("div");
@@ -2256,7 +2434,7 @@ ${status}` + (acc.room ? `
       tabBar = document.createElement("div");
       tabBar.className = "bcma-settings-tabs";
       tabBar.setAttribute("role", "tablist");
-      for (const [tab, label] of [["general", "[\u5E38\u89C4]"], ["broadcast", "[\u5E7F\u64AD]"]]) {
+      for (const [tab, label] of [["general", "[\u5E38\u89C4]"], ["broadcast", "[\u5E7F\u64AD]"], ["quick", "[\u5FEB\u6377]"]]) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "bcma-settings-tab";
@@ -2273,7 +2451,10 @@ ${status}` + (acc.room ? `
       broadcastPane = document.createElement("div");
       broadcastPane.className = "bcma-settings-page";
       broadcastPane.hidden = true;
-      panel.append(generalPane, broadcastPane);
+      quickPane = document.createElement("div");
+      quickPane.className = "bcma-settings-page bcma-quick-pane";
+      quickPane.hidden = true;
+      panel.append(generalPane, broadcastPane, quickPane);
       const autoLabel = document.createElement("label");
       autoLabel.className = "bcma-settings-check";
       autoInput = document.createElement("input");
@@ -2383,6 +2564,7 @@ ${status}` + (acc.room ? `
       actions.appendChild(addButton("\u5BFC\u51FA\u7F13\u5B58", "primary", () => logDialog?.open("cache")));
       generalPane.appendChild(actions);
       buildBroadcastPane();
+      buildQuickPane();
       setTab("general");
       overlay.appendChild(panel);
       overlay.addEventListener("click", (event) => {
@@ -2408,7 +2590,10 @@ ${status}` + (acc.room ? `
       mount,
       open: openDialog,
       close: closeDialog,
-      refresh: refreshBroadcast,
+      refresh: () => {
+        refreshBroadcast();
+        refreshQuick();
+      },
       pruneAccount
     };
   }
@@ -3439,6 +3624,181 @@ render();
     return { handleSource };
   }
 
+  // src/core/quick.js
+  var QUICK_SKILLS = Object.freeze([
+    "Bondage",
+    "SelfBondage",
+    "LockPicking",
+    "Evasion",
+    "Willpower",
+    "Infiltration",
+    "Dressage"
+  ]);
+  var QUICK_MONEY_STEPS = Object.freeze([-1e4, -100, 100, 1e4]);
+  var QUICK_SKILL_STEPS = Object.freeze([-10, -1, 1, 10]);
+  var QUICK_ITEM_DELAY_MS = 100;
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+  function delay(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+  function skillLevel(player, type) {
+    const skill = Array.isArray(player?.Skill) ? player.Skill.find((entry) => entry && entry.Type === type) : null;
+    return clamp(Number(skill?.Level) || 0, 0, 10);
+  }
+  function hasPrivateRoom(win) {
+    if (!win) return false;
+    if (typeof win.LogQuery === "function") return !!win.LogQuery("RentRoom", "PrivateRoom");
+    return false;
+  }
+  function hasWardrobe(win) {
+    if (!win) return false;
+    if (typeof win.LogQuery === "function") return !!win.LogQuery("Wardrobe", "PrivateRoom");
+    const player = win.Player;
+    return Array.isArray(player?.Wardrobe) && player.Wardrobe.some(Boolean);
+  }
+  function collectItemAssets(win) {
+    if (!win) return [];
+    const groups = Array.isArray(win.AssetGroup) ? win.AssetGroup : [];
+    const assets = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const group of groups) {
+      if (!group || !group.Clothing && group.Category !== "Item") continue;
+      if (!Array.isArray(group.Asset)) continue;
+      for (const asset of group.Asset) {
+        if (!asset || typeof asset.Name !== "string" || !asset.Name || asset.Enable === false) continue;
+        const key = `${group.Name}/${asset.Name}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        assets.push({ group: group.Name, name: asset.Name });
+      }
+    }
+    return assets;
+  }
+  function readQuickState(win) {
+    const player = win?.Player;
+    if (!player) return null;
+    return {
+      money: Number(player.Money) || 0,
+      skills: QUICK_SKILLS.map((type) => ({ type, level: skillLevel(player, type) })),
+      hasWardrobe: hasWardrobe(win),
+      ownedItems: Array.isArray(player.Inventory) ? player.Inventory.length : 0,
+      totalItems: collectItemAssets(win).length
+    };
+  }
+  function adjustMoney(win, delta) {
+    const player = win?.Player;
+    if (!player) return null;
+    const amount = Number(delta) || 0;
+    player.Money = Math.max(0, Math.floor((Number(player.Money) || 0) + amount));
+    if (typeof win.ServerPlayerSync === "function") win.ServerPlayerSync();
+    return readQuickState(win);
+  }
+  function adjustSkill(win, type, delta) {
+    const player = win?.Player;
+    if (!player || !QUICK_SKILLS.includes(type)) return null;
+    const next = clamp(skillLevel(player, type) + (Number(delta) || 0), 0, 10);
+    if (typeof win.SkillChange === "function") {
+      win.SkillChange(player, type, next, 0);
+    }
+    return readQuickState(win);
+  }
+  function spendMoney(win, player, amount) {
+    if (typeof win.CharacterChangeMoney === "function") {
+      win.CharacterChangeMoney(player, -amount);
+      return;
+    }
+    player.Money = Math.max(0, (Number(player.Money) || 0) - amount);
+    if (typeof win.ServerPlayerSync === "function") win.ServerPlayerSync();
+  }
+  function addPrivateRoomLog(win, name) {
+    if (typeof win.LogAdd === "function") {
+      win.LogAdd(name, "PrivateRoom");
+      return;
+    }
+    if (Array.isArray(win.Player?.Log)) {
+      win.Player.Log.push({ Name: name, Group: "PrivateRoom" });
+    }
+  }
+  function acquireWardrobe(win) {
+    const player = win?.Player;
+    if (!player) return null;
+    const state = readQuickState(win);
+    if (state.hasWardrobe) return state;
+    const roomOwned = hasPrivateRoom(win);
+    const cost = roomOwned ? 100 : 350;
+    const money = Number(player.Money) || 0;
+    if (money < cost) {
+      state.error = roomOwned ? "\u91D1\u94B1\u4E0D\u8DB3\uFF1A\u8D2D\u4E70\u8863\u67DC\u9700\u8981 100\u3002" : "\u91D1\u94B1\u4E0D\u8DB3\uFF1A\u8D2D\u4E70\u79C1\u4EBA\u623F\u95F4\u548C\u8863\u67DC\u5171\u9700\u8981 350\u3002";
+      return state;
+    }
+    if (!roomOwned) {
+      spendMoney(win, player, 250);
+      addPrivateRoomLog(win, "RentRoom");
+    }
+    spendMoney(win, player, 100);
+    addPrivateRoomLog(win, "Wardrobe");
+    return readQuickState(win);
+  }
+  async function acquireAllItems(win, onProgress) {
+    const player = win?.Player;
+    if (!player) return null;
+    const assets = collectItemAssets(win);
+    const total = assets.length;
+    const available = typeof win.InventoryAvailable === "function" ? (name, group) => win.InventoryAvailable(player, name, group) : (name, group) => Array.isArray(player.Inventory) && player.Inventory.some((item) => item?.Name === name && item?.Group === group);
+    for (let index = 0; index < assets.length; index++) {
+      const asset = assets[index];
+      if (!available(asset.name, asset.group) && typeof win.InventoryAdd === "function") {
+        try {
+          win.InventoryAdd(player, asset.name, asset.group, false);
+          onProgress?.({
+            owned: Array.isArray(player.Inventory) ? player.Inventory.length : 0,
+            total
+          });
+          if (index < assets.length - 1) await delay(QUICK_ITEM_DELAY_MS);
+        } catch (err) {
+          console.warn("[BC Multi] inventory add failed", asset, err);
+        }
+      }
+    }
+    if (typeof win.ServerPlayerInventorySync === "function") win.ServerPlayerInventorySync();
+    return readQuickState(win);
+  }
+
+  // src/parent/quick-controller.js
+  function createQuickController({ state }) {
+    function accountFor(key) {
+      return state.accounts.find((acc) => acc.key === Number(key)) || null;
+    }
+    function windowFor(key) {
+      const account = accountFor(key);
+      if (!account) return null;
+      if (account.top) return window;
+      return account.frame?.contentWindow || null;
+    }
+    function getState(key) {
+      return readQuickState(windowFor(key));
+    }
+    function action(key, action2) {
+      const win = windowFor(key);
+      if (!win || !action2) return null;
+      switch (action2.type) {
+        case "money":
+          return adjustMoney(win, action2.delta);
+        case "skill":
+          return adjustSkill(win, action2.skill, action2.delta);
+        case "wardrobe":
+          return acquireWardrobe(win);
+        case "items":
+          return acquireAllItems(win, action2.onProgress);
+        default:
+          return null;
+      }
+    }
+    return { getState, action };
+  }
+
   // src/parent/index.js
   function initParent() {
     installBroadcastDebug();
@@ -3486,12 +3846,14 @@ render();
       saveSettings(settings);
       configureAllAccounts();
     }
+    const quickController = createQuickController({ state });
     settingsDialog = createSettingsDialog({
       settings,
       onChange: applySettings,
       logger,
       logDialog,
-      getAccounts: () => state.accounts
+      getAccounts: () => state.accounts,
+      quick: quickController
     });
     const toolbar = createToolbar({
       state,

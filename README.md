@@ -1,4 +1,4 @@
-# BC Multi-Account Switcher v1.3.5
+# BC Multi-Account Switcher v1.4.0
 
 一个 Tampermonkey 用户脚本：**在一个 Bondage Club 窗口里同时登录多个账号**，随时切换，后台账号保持在线，并统计未读、记录消息、导出聊天记录。
 
@@ -44,6 +44,7 @@
 | 房间交换 | 前台与后台交换房间；前台在大厅时先进入目标房间，再让后台离开 |
 | 横栏折叠 | 一键隐藏账号方块，缩成预览按钮宽度；预览窗状态独立 |
 | 广播转发 | 把 A 房间的 Chat/Emote/Action/Activity 以 B 账号的 Action 转发到 B 房间；可见范围可选不启用 / 自身可见 / 公开可见 |
+| 快捷面板 | 选择窗格后调整金钱、七项技能、获取衣柜、获取全部物品 |
 | HTML 导出 | 单文件导出，按收信 Player 分 Tab，支持日期/房间/类型筛选、搜索、比例图、`MM-DD HH:mm:ss` 时间、WCE 原文 |
 
 ---
@@ -72,7 +73,7 @@ http://localhost:*/*
 dist/BC-MultiAccount.user.js
 ```
 
-3. 确认版本号为 `1.3.5`；
+3. 确认版本号为 `1.4.0`；
 4. 打开 Bondage Club 页面刷新。
 
 脚本使用 `@run-at document-start`、`@grant none`，不请求任何额外权限。
@@ -262,7 +263,7 @@ dist/BC-MultiAccount.user.js
 面板顶部有两个标签页：
 
 ```text
-[常规]  [广播]
+[常规]  [广播]  [快捷]
 ```
 
 ### 6.1 常规
@@ -341,6 +342,50 @@ dist/BC-MultiAccount.user.js
 - 转发 Action 使用 BC 的 `Beep` 文本占位机制，避免出现 `MISSING TEXT IN "Interface.csv"`。
 
 通道配置会保存在插件设置中，并在整页刷新或关闭时清空。
+
+### 6.3 快捷
+
+快捷页用于直接修改所选窗格角色的账号数据。
+
+顶部下拉框列出所有窗格，格式为：
+
+```text
+[窗格编号-角色Name]
+```
+
+默认为主窗格（1 号账号）。
+
+下方显示并调整：
+
+| 项目 | 显示 | 操作 |
+|---|---|---|
+| 金钱 | `金钱:{Money}` | `-10000` / `-100` / `+100` / `+10000`，最小为 0 |
+| 技能 | `{技能名}:{等级}` | 每项 `-10` / `-1` / `+1` / `+10`，范围 0-10 |
+| 衣柜 | `衣柜:无衣柜` / `衣柜:有衣柜` | `获取衣柜` |
+| 物品 | `物品:{拥有数}/{总数}` | `获取所有物品` |
+
+技能共 7 项：
+
+```text
+Bondage
+SelfBondage
+LockPicking
+Evasion
+Willpower
+Infiltration
+Dressage
+```
+
+说明：
+
+- 调整技能等级时，技能进度会归 0；
+- `获取衣柜` 按游戏实际路径购买：未租私人房间时先扣 250 租房间，再扣 100 购买衣柜；已有私人房间时只扣 100；金钱不足时不会购买并提示；
+- `获取所有物品` 只处理可获取物品，按 100ms/件的间隔逐件添加，按钮处理期间禁用；
+- 物品总数恢复为全统计：统计当前版本 BC 的物品/服装资产总数，不再按价格或是否拥有过滤；
+- 因为总数包含不可获取的资产，可获取的物品数量会远小于总数量；功能停止即表示获取完毕；
+- 操作后立即刷新显示；所选窗格未登录时显示不可用提示。
+
+> （可获取的物品数量应当远小于总数量，功能停止即为获取完毕）
 
 ---
 
@@ -621,6 +666,7 @@ src/
 │  ├─ mod-sdk.js           # ModSDK hooks
 │  ├─ reconnect.js         # 自动重连控制器
 │  ├─ broadcast.js         # 广播文本、meta 标记、Action 发送
+│  ├─ quick.js             # 金钱/技能/衣柜/物品读写
 │  ├─ room-nav.js          # 获取房间状态、加入/离开房间
 │  └─ room-rules.js        # 大厅/房间跟随与交换规则
 ├─ child/
@@ -636,6 +682,7 @@ src/
    ├─ log-store.js         # IndexedDB 读写
    ├─ logger.js            # 会话记录 + 缓存
    ├─ broadcast-controller.js # 广播通道匹配与转发
+   ├─ quick-controller.js  # 快捷页跨窗格读写
    ├─ room-coordinator.js  # 跟随/交换协调、失败回滚
    ├─ settings.js          # 设置读取/保存/规范化
    ├─ settings-dialog.js   # 可拖动设置面板

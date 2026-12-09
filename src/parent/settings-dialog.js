@@ -18,15 +18,21 @@ function formatTime(ts) {
 	return new Date(ts).toLocaleString();
 }
 
-export function createSettingsDialog({ settings, onChange, logger, logDialog, getAccounts }) {
+export function createSettingsDialog({ settings, onChange, logger, logDialog, getAccounts, quick }) {
 	let overlay;
 	let panel;
 	let generalPane;
 	let broadcastPane;
+	let quickPane;
 	let tabBar;
 	let channelsList;
 	let activeTab = "general";
 	let lastBroadcastSignature = "";
+	let quickKey = null;
+	let quickSelect;
+	let quickBody;
+	let quickStatus;
+	let quickBusy = false;
 	let autoInput;
 	let logEnabledInput;
 	let cacheStart;
@@ -161,7 +167,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 	}
 
 	function setTab(tab) {
-		activeTab = tab === "broadcast" ? "broadcast" : "general";
+		activeTab = tab === "broadcast" || tab === "quick" ? tab : "general";
 		if (tabBar) {
 			for (const button of tabBar.querySelectorAll(".bcma-settings-tab")) {
 				const active = button.dataset.tab === activeTab;
@@ -171,7 +177,9 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		}
 		if (generalPane) generalPane.hidden = activeTab !== "general";
 		if (broadcastPane) broadcastPane.hidden = activeTab !== "broadcast";
+		if (quickPane) quickPane.hidden = activeTab !== "quick";
 		if (activeTab === "broadcast") renderChannels();
+		if (activeTab === "quick") refreshQuick();
 	}
 
 	function paneKey(value, exclude) {
@@ -407,6 +415,180 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 			emit();
 			if (activeTab === "broadcast") renderChannels();
 		}
+		if (quickKey === key) quickKey = null;
+		if (activeTab === "quick") refreshQuick();
+	}
+
+	function quickLabel(acc, index) {
+		return `[${index + 1}-${acc.name || "空"}]`;
+	}
+
+	function populateQuickSelect() {
+		const list = accounts();
+		if (!list.length) {
+			quickKey = null;
+			if (quickSelect) quickSelect.replaceChildren();
+			return;
+		}
+		if (!quickKey || !list.some((acc) => acc.key === quickKey)) quickKey = list[0].key;
+		if (!quickSelect) return;
+		quickSelect.replaceChildren();
+		list.forEach((acc, index) => {
+			const option = document.createElement("option");
+			option.value = String(acc.key);
+			option.textContent = quickLabel(acc, index);
+			quickSelect.appendChild(option);
+		});
+		quickSelect.value = String(quickKey);
+	}
+
+	function quickButton(text, title, onClick, disabled = false) {
+		const button = document.createElement("button");
+		button.type = "button";
+		button.className = "bcma-quick-btn";
+		button.textContent = text;
+		button.title = title;
+		button.disabled = disabled;
+		button.addEventListener("click", onClick);
+		return button;
+	}
+
+	function setQuickStatus(text, error = false) {
+		if (!quickStatus) return;
+		quickStatus.textContent = text || "";
+		quickStatus.classList.toggle("error", error);
+	}
+
+	function renderQuickState(state) {
+		if (!quickBody) return;
+		quickBody.replaceChildren();
+		if (!state) {
+			setQuickStatus("该窗格尚未登录或角色数据不可用。", true);
+			return;
+		}
+		setQuickStatus(state.error || "", !!state.error);
+
+		const moneyRow = document.createElement("div");
+		moneyRow.className = "bcma-quick-row";
+		moneyRow.append(quickButton("-10000", "金钱 -10000", () => runQuick({ type: "money", delta: -10000 })));
+		moneyRow.append(quickButton("-100", "金钱 -100", () => runQuick({ type: "money", delta: -100 })));
+		const moneyValue = document.createElement("span");
+		moneyValue.className = "bcma-quick-value";
+		moneyValue.textContent = `金钱:${state.money}`;
+		moneyRow.append(moneyValue);
+		moneyRow.append(quickButton("+100", "金钱 +100", () => runQuick({ type: "money", delta: 100 })));
+		moneyRow.append(quickButton("+10000", "金钱 +10000", () => runQuick({ type: "money", delta: 10000 })));
+		quickBody.appendChild(moneyRow);
+
+		for (const skill of state.skills) {
+			const row = document.createElement("div");
+			row.className = "bcma-quick-row";
+			row.append(quickButton("-10", `${skill.type} -10`, () => runQuick({
+				type: "skill", skill: skill.type, delta: -10,
+			}), skill.level <= 0));
+			row.append(quickButton("-1", `${skill.type} -1`, () => runQuick({
+				type: "skill", skill: skill.type, delta: -1,
+			}), skill.level <= 0));
+			const value = document.createElement("span");
+			value.className = "bcma-quick-value";
+			value.textContent = `${skill.type}:${skill.level}`;
+			row.append(value);
+			row.append(quickButton("+1", `${skill.type} +1`, () => runQuick({
+				type: "skill", skill: skill.type, delta: 1,
+			}), skill.level >= 10));
+			row.append(quickButton("+10", `${skill.type} +10`, () => runQuick({
+				type: "skill", skill: skill.type, delta: 10,
+			}), skill.level >= 10));
+			quickBody.appendChild(row);
+		}
+
+		const wardrobeRow = document.createElement("div");
+		wardrobeRow.className = "bcma-quick-row bcma-quick-row-action";
+		const wardrobe = document.createElement("span");
+		wardrobe.className = "bcma-quick-value";
+		wardrobe.textContent = state.hasWardrobe ? "衣柜:有衣柜" : "衣柜:无衣柜";
+		wardrobeRow.append(wardrobe);
+		const getWardrobe = quickButton("获取衣柜", "把当前外观保存到衣柜", () => runQuick({ type: "wardrobe" }));
+		getWardrobe.classList.add("primary");
+		getWardrobe.disabled = state.hasWardrobe;
+		wardrobeRow.append(getWardrobe);
+		quickBody.appendChild(wardrobeRow);
+
+		const itemsRow = document.createElement("div");
+		itemsRow.className = "bcma-quick-row bcma-quick-row-action";
+		const items = document.createElement("span");
+		items.className = "bcma-quick-value";
+		items.dataset.quickItems = "1";
+		items.textContent = `物品:${state.ownedItems}/${state.totalItems}`;
+		itemsRow.append(items);
+		const getItems = quickButton("获取所有物品", "获取全部物品（每件间隔 100ms）", () => runQuick({
+			type: "items",
+			onProgress: ({ owned, total }) => {
+				items.textContent = `物品:${owned}/${total}`;
+			},
+		}));
+		getItems.classList.add("primary");
+		getItems.disabled = state.ownedItems >= state.totalItems;
+		itemsRow.append(getItems);
+		quickBody.appendChild(itemsRow);
+
+		const note = document.createElement("div");
+		note.className = "bcma-quick-note";
+		note.textContent = "（可获取的物品数量应当远小于总数量，功能停止即为获取完毕）";
+		quickBody.appendChild(note);
+	}
+
+	async function runQuick(action) {
+		if (quickBusy || !quickKey || !quick) return;
+		quickBusy = true;
+		if (quickSelect) quickSelect.disabled = true;
+		quickBody?.querySelectorAll("button").forEach((button) => { button.disabled = true; });
+		setQuickStatus("处理中…");
+		let rendered = false;
+		try {
+			const state = await Promise.resolve(quick.action(quickKey, action));
+			if (state) {
+				renderQuickState(state);
+				rendered = true;
+			} else {
+				setQuickStatus("操作失败：窗格尚未登录。", true);
+			}
+		} catch (err) {
+			console.error("[BC Multi] quick action failed", err);
+			setQuickStatus("操作失败，请查看控制台。", true);
+		} finally {
+			quickBusy = false;
+			if (quickSelect) quickSelect.disabled = false;
+			if (!rendered && activeTab === "quick") refreshQuick();
+		}
+	}
+
+	function refreshQuick() {
+		if (!overlay || overlay.hidden || activeTab !== "quick" || quickBusy) return;
+		populateQuickSelect();
+		const state = quickKey && quick ? quick.getState(quickKey) : null;
+		renderQuickState(state);
+	}
+
+	function buildQuickPane() {
+		quickPane.replaceChildren();
+
+		const picker = document.createElement("label");
+		picker.className = "bcma-quick-picker";
+		picker.appendChild(document.createTextNode("窗格 "));
+		quickSelect = document.createElement("select");
+		quickSelect.className = "bcma-quick-select";
+		quickSelect.addEventListener("change", () => {
+			quickKey = Number(quickSelect.value) || null;
+			refreshQuick();
+		});
+		picker.appendChild(quickSelect);
+		quickStatus = document.createElement("div");
+		quickStatus.className = "bcma-quick-status";
+		quickBody = document.createElement("div");
+		quickBody.className = "bcma-quick-body";
+		quickPane.append(picker, quickStatus, quickBody);
+		refreshQuick();
 	}
 
 	function mount() {
@@ -438,7 +620,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		tabBar = document.createElement("div");
 		tabBar.className = "bcma-settings-tabs";
 		tabBar.setAttribute("role", "tablist");
-		for (const [tab, label] of [["general", "[常规]"], ["broadcast", "[广播]"]]) {
+		for (const [tab, label] of [["general", "[常规]"], ["broadcast", "[广播]"], ["quick", "[快捷]"]]) {
 			const button = document.createElement("button");
 			button.type = "button";
 			button.className = "bcma-settings-tab";
@@ -456,7 +638,10 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		broadcastPane = document.createElement("div");
 		broadcastPane.className = "bcma-settings-page";
 		broadcastPane.hidden = true;
-		panel.append(generalPane, broadcastPane);
+		quickPane = document.createElement("div");
+		quickPane.className = "bcma-settings-page bcma-quick-pane";
+		quickPane.hidden = true;
+		panel.append(generalPane, broadcastPane, quickPane);
 
 		const autoLabel = document.createElement("label");
 		autoLabel.className = "bcma-settings-check";
@@ -574,6 +759,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		actions.appendChild(addButton("导出缓存", "primary", () => logDialog?.open("cache")));
 		generalPane.appendChild(actions);
 		buildBroadcastPane();
+		buildQuickPane();
 		setTab("general");
 
 		overlay.appendChild(panel);
@@ -603,7 +789,10 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		mount,
 		open: openDialog,
 		close: closeDialog,
-		refresh: refreshBroadcast,
+		refresh: () => {
+			refreshBroadcast();
+			refreshQuick();
+		},
 		pruneAccount,
 	};
 }

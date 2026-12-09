@@ -884,3 +884,102 @@
 					border-color: rgba(220,38,38,0.55);
 					color: #fecaca;
 				}
+
+				/* ===== v1.4.0 quick pane ===== */
+				.bcma-quick-picker {
+					display: flex;
+					align-items: center;
+					gap: 6px;
+					margin-bottom: 7px;
+					color: #9ca3af;
+					font-size: 11px;
+				}
+				.bcma-quick-select {
+					flex: 1 1 auto;
+					min-width: 0;
+					margin: 0;
+					padding: 4px 5px;
+					border: 1px solid #374151;
+					border-radius: 5px;
+					background: #1f232b;
+					color: #e5e7eb;
+					font: 11px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+					outline: none;
+				}
+				.bcma-quick-select:focus {
+					border-color: #60a5fa;
+				}
+				.bcma-quick-status {
+					min-height: 15px;
+					margin-bottom: 3px;
+					color: #93c5fd;
+					font-size: 11px;
+				}
+				.bcma-quick-status.error {
+					color: #fca5a5;
+				}
+				.bcma-quick-body {
+					display: flex;
+					flex-direction: column;
+					gap: 1px;
+				}
+				.bcma-quick-row {
+					display: grid;
+					grid-template-columns: 48px 40px minmax(0,1fr) 40px 48px;
+					gap: 3px;
+					align-items: center;
+					padding: 4px 0;
+					border-top: 1px solid rgba(255,255,255,0.07);
+				}
+				.bcma-quick-row-action {
+					grid-template-columns: minmax(0,1fr) auto;
+				}
+				.bcma-quick-value {
+					min-width: 0;
+					overflow: hidden;
+					color: #e5e7eb;
+					font-size: 11px;
+					text-align: center;
+					text-overflow: ellipsis;
+					white-space: nowrap;
+				}
+				.bcma-quick-row-action .bcma-quick-value {
+					text-align: left;
+				}
+				.bcma-quick-btn {
+					appearance: none;
+					-webkit-appearance: none;
+					box-sizing: border-box;
+					width: 100%;
+					height: 22px;
+					margin: 0;
+					padding: 0 3px;
+					border: 1px solid #374151;
+					border-radius: 5px;
+					background: #242830;
+					color: #cbd5e1;
+					cursor: pointer;
+					font: 10px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+					outline: none;
+				}
+				.bcma-quick-btn:hover {
+					background: #303641;
+					border-color: #60a5fa;
+					color: #fff;
+				}
+				.bcma-quick-btn.primary {
+					padding: 0 8px;
+					background: #1e3a5f;
+					border-color: #60a5fa;
+					color: #fff;
+				}
+				.bcma-quick-btn:disabled {
+					opacity: 0.35;
+					cursor: not-allowed;
+				}
+				.bcma-quick-note {
+					padding: 5px 0 2px;
+					color: #9ca3af;
+					font-size: 10px;
+					line-height: 1.4;
+				}

@@ -17,6 +17,7 @@ import { createLogDialog } from "./log-dialog.js";
 import { createRoomCoordinator } from "./room-coordinator.js";
 import { createBroadcastController } from "./broadcast-controller.js";
 import { installBroadcastDebug } from "../core/broadcast.js";
+import { createQuickController } from "./quick-controller.js";
 
 export function initParent() {
 	installBroadcastDebug();
@@ -72,12 +73,15 @@ export function initParent() {
 		configureAllAccounts();
 	}
 
+	const quickController = createQuickController({ state });
+
 	settingsDialog = createSettingsDialog({
 		settings,
 		onChange: applySettings,
 		logger,
 		logDialog,
 		getAccounts: () => state.accounts,
+		quick: quickController,
 	});
 
 	const toolbar = createToolbar({
