@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         BC Multi-Account Switcher
 // @namespace    bc-multi-account
-// @version      1.4.0
-// @description  One BC window, multiple accounts, unread feed, Emote support, room follow/swap, collapsible account bar, cross-room broadcast, quick money/skill/wardrobe/item tools, auto-reconnect, and 30-day filtered message-log export.
+// @version      1.4.6
+// @description  One BC window, multiple accounts, unread feed, Emote support, room follow/swap, collapsible account bar, cross-room broadcast, quick tools, editable-field-aware Chinese account-setting sync including shared settings, lists and extensions, auto-reconnect, and 30-day filtered message-log export.
 // @author       Feylua
 // @match        https://*.bondageprojects.elementfx.com/R*/*
 // @match        https://*.bondage-europe.com/R*/*
@@ -20,7 +20,7 @@
   var MAX_ACCOUNTS = 8;
   var FEED_MAX_LINES = 14;
   var SETTINGS_KEY = "bcma.settings";
-  var VERSION = "1.4.0";
+  var VERSION = "1.4.6";
 
   // src/core/input.js
   function readChildId() {
@@ -491,7 +491,7 @@
   }
 
   // src/parent/styles.css
-  var styles_default = '\n				#bcma-bar {\n					position: fixed;\n					top: 8px;\n					left: 50%;\n					transform: translateX(-50%);\n					z-index: 2147483647;\n					display: flex;\n					align-items: flex-start;\n					gap: 6px;\n					padding: 5px 7px;\n					box-sizing: border-box;\n					max-width: calc(100vw - 16px);\n					border: 1px solid rgba(255,255,255,0.14);\n					border-radius: 12px;\n					background: rgba(18,19,24,0.88);\n					box-shadow: 0 6px 24px rgba(0,0,0,0.35);\n					backdrop-filter: blur(8px);\n					font: 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					color: #fff;\n					user-select: none;\n					pointer-events: auto;\n				}\n				#bcma-drag {\n					cursor: grab;\n					opacity: 0.55;\n					padding: 0 2px;\n					font-size: 16px;\n					line-height: 1;\n				}\n				#bcma-drag:active { cursor: grabbing; }\n				#bcma-list {\n					display: flex;\n					align-items: flex-start;\n					gap: 8px;\n					max-width: calc(100vw - 70px);\n					overflow-x: auto;\n					overflow-y: hidden;\n					scrollbar-width: thin;\n				}\n				.bcma-account {\n					display: flex;\n					flex-direction: column;\n					align-items: center;\n					gap: 3px;\n					min-width: 48px;\n					max-width: 76px;\n					flex: 0 0 auto;\n				}\n				.bcma-acc, .bcma-add {\n					appearance: none;\n					-webkit-appearance: none;\n					box-sizing: border-box;\n					margin: 0;\n					padding: 0;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 10px;\n					background: #2a2d34;\n					color: #fff;\n					cursor: pointer;\n					font: inherit;\n					outline: none;\n				}\n				.bcma-acc {\n					position: relative;\n					width: 40px;\n					height: 40px;\n					display: grid;\n					place-items: center;\n					transition: opacity 120ms ease, filter 120ms ease, background 120ms ease;\n				}\n				.bcma-acc:hover, .bcma-add:hover {\n					background: #3a3f49;\n					border-color: rgba(255,255,255,0.35);\n				}\n				.bcma-acc.active {\n					background: #1e3a5f;\n					border-color: #93c5fd;\n					box-shadow: 0 0 0 2px rgba(59,130,246,0.75);\n				}\n				.bcma-acc.online {\n					background: #2f3d33;\n					border-color: rgba(74,222,128,0.55);\n					box-shadow: 0 0 10px rgba(74,222,128,0.16);\n				}\n				.bcma-acc.active.online {\n					background: #1e3a5f;\n					border-color: #93c5fd;\n					box-shadow: 0 0 0 2px rgba(59,130,246,0.75), 0 0 12px rgba(74,222,128,0.2);\n				}\n				.bcma-acc.offline {\n					opacity: 0.38;\n					filter: grayscale(0.75);\n				}\n				.bcma-name, .bcma-room {\n					max-width: 76px;\n					overflow: hidden;\n					text-overflow: ellipsis;\n					white-space: nowrap;\n					text-align: center;\n					line-height: 1.2;\n				}\n				.bcma-name {\n					font-size: 11px;\n					font-weight: 600;\n					color: #e5e7eb;\n				}\n				.bcma-room {\n					font-size: 10px;\n					color: #93c5fd;\n				}\n				.bcma-name:empty, .bcma-room:empty {\n					display: none;\n				}\n				.bcma-account.offline .bcma-name,\n				.bcma-account.offline .bcma-room {\n					opacity: 0.55;\n				}\n				.bcma-add {\n					width: 32px;\n					height: 40px;\n					font-size: 20px;\n					line-height: 1;\n					color: #cbd5e1;\n					flex: 0 0 auto;\n				}\n				.bcma-frame {\n					position: fixed;\n					inset: 0;\n					width: 100%;\n					height: 100%;\n					border: 0;\n					background: #000;\n					z-index: 2147483000;\n				}\n\n				/* ===== v1.0.3 compact square tiles ===== */\n				#bcma-bar {\n					width: auto;\n					max-width: calc(100vw - 16px);\n					flex-direction: row;\n					align-items: flex-start;\n					gap: 6px;\n					padding: 5px 7px;\n				}\n				#bcma-drag {\n					text-align: left;\n					align-self: center;\n					padding: 0 2px;\n					font-size: 16px;\n				}\n				#bcma-list {\n					max-width: calc(100vw - 70px);\n					max-height: none;\n					flex-direction: row;\n					align-items: flex-start;\n					gap: 8px;\n					overflow-x: auto;\n					overflow-y: hidden;\n				}\n				.bcma-account {\n					position: relative;\n					width: 88px;\n					min-width: 88px;\n					max-width: 88px;\n					flex-direction: column;\n					align-items: center;\n					gap: 2px;\n					padding: 8px 0 0;\n					flex: 0 0 auto;\n				}\n				.bcma-close {\n					appearance: none;\n					-webkit-appearance: none;\n					box-sizing: border-box;\n					position: absolute;\n					left: 0;\n					top: 16px;\n					z-index: 3;\n					width: 24px;\n					min-width: 24px;\n					height: 24px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 700 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				/* Enlarge the touch target without enlarging the visible X. */\n				.bcma-close::before {\n					content: "";\n					position: absolute;\n					inset: -5px;\n					border-radius: 9px;\n				}\n				.bcma-close:hover {\n					background: rgba(220, 38, 38, 0.18);\n					border-color: rgba(220, 38, 38, 0.55);\n					color: #fecaca;\n				}\n				.bcma-close.disabled {\n					opacity: 0.28;\n					cursor: not-allowed;\n				}\n				.bcma-close.disabled:hover {\n					background: transparent;\n					border-color: transparent;\n					color: #9ca3af;\n				}\n				.bcma-icon {\n					position: relative;\n					width: 40px;\n					height: 40px;\n					flex: 0 0 auto;\n					margin: 0 auto;\n				}\n				.bcma-acc {\n					width: 40px;\n					height: 40px;\n					min-width: 0;\n					flex: none;\n					display: grid;\n					place-items: center;\n					padding: 0;\n					overflow: visible;\n				}\n				.bcma-avatar {\n					font-weight: 700;\n					font-size: 14px;\n					line-height: 1;\n				}\n				.bcma-name {\n					width: 84px;\n					max-width: 84px;\n					font-size: 11px;\n					font-weight: 600;\n					line-height: 1.2;\n					text-align: center;\n					color: #e5e7eb;\n				}\n				.bcma-room {\n					width: 84px;\n					max-width: 84px;\n					font-size: 9px;\n					line-height: 1.2;\n					text-align: center;\n					color: #93c5fd;\n				}\n				.bcma-unread {\n					position: absolute;\n					top: -6px;\n					right: -6px;\n					min-width: 16px;\n					height: 16px;\n					padding: 0 4px;\n					box-sizing: content-box;\n					border-radius: 8px;\n					background: #6b7280;\n					color: #fff;\n					font: 700 10px/16px system-ui, -apple-system, "Segoe UI", sans-serif;\n					text-align: center;\n					white-space: nowrap;\n					box-shadow: 0 0 0 2px #141418;\n					pointer-events: none;\n				}\n				.bcma-unread.chat { background: #2563eb; }\n				.bcma-unread.whisper { background: #dc2626; }\n				.bcma-unread.muted { background: #6b7280; }\n				.bcma-unread.empty {\n					visibility: hidden;\n				}\n				.bcma-add {\n					width: 32px;\n					height: 32px;\n					margin: 12px 0 0;\n					font-size: 20px;\n					align-self: flex-start;\n					flex: 0 0 auto;\n				}\n\n				/* ===== v1.0.4 background-message feed ===== */\n				#bcma-feed-toggle {\n					appearance: none;\n					-webkit-appearance: none;\n					position: absolute;\n					left: 50%;\n					bottom: -15px;\n					transform: translateX(-50%);\n					z-index: 5;\n					width: 52px;\n					height: 16px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-top: 0;\n					border-radius: 0 0 8px 8px;\n					background: rgba(0,0,0,0.72);\n					color: #e5e7eb;\n					cursor: pointer;\n					font: 700 10px/12px system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				#bcma-feed-toggle:hover {\n					background: rgba(20,20,24,0.9);\n					color: #fff;\n				}\n				#bcma-feed {\n					position: absolute;\n					top: calc(100% + 17px);\n					left: 0;\n					z-index: 4;\n					width: 22em;\n					height: 19.6em; /* 14 lines at line-height 1.4 */\n					padding: 4px 6px;\n					box-sizing: content-box;\n					overflow: hidden;\n					border: 1px solid rgba(255,255,255,0.16);\n					border-radius: 10px;\n					background: rgba(0,0,0,0.72);\n					backdrop-filter: blur(5px);\n					color: #fff;\n					font-size: 11px;\n					line-height: 1.4;\n					text-align: left;\n					pointer-events: auto;\n				}\n				#bcma-feed[hidden] {\n					display: none;\n				}\n				.bcma-feed-line {\n					height: 1.4em;\n					line-height: 1.4;\n					white-space: nowrap;\n					overflow: hidden;\n					text-overflow: ellipsis;\n				}\n			\n\n				/* ===== v1.1.1 settings ===== */\n				#bcma-settings {\n					appearance: none;\n					-webkit-appearance: none;\n					position: absolute;\n					right: 4px;\n					bottom: 0;\n					z-index: 6;\n					width: 18px;\n					height: 18px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				#bcma-settings:hover {\n					background: rgba(255,255,255,0.1);\n					border-color: rgba(255,255,255,0.25);\n					color: #fff;\n				}\n				#bcma-settings-overlay {\n					position: fixed;\n					inset: 0;\n					z-index: 2147483647;\n					display: grid;\n					place-items: center;\n					background: rgba(0,0,0,0.45);\n					pointer-events: auto;\n				}\n				#bcma-settings-overlay[hidden] {\n					display: none;\n				}\n				#bcma-settings-panel {\n					width: 310px;\n					max-width: calc(100vw - 24px);\n					max-height: calc(100vh - 24px);\n					overflow-y: auto;\n					box-sizing: border-box;\n					padding: 10px 12px 12px;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 12px;\n					background: rgba(0,0,0,0.86);\n					box-shadow: 0 10px 40px rgba(0,0,0,0.5);\n					backdrop-filter: blur(8px);\n					color: #fff;\n					font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-settings-header {\n					display: flex;\n					align-items: center;\n					justify-content: space-between;\n					gap: 8px;\n					margin-bottom: 10px;\n				}\n				.bcma-settings-title {\n					margin: 0;\n					font-size: 16px;\n					font-weight: 700;\n					color: #fff;\n				}\n				#bcma-settings-close {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 26px;\n					height: 26px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #d1d5db;\n					cursor: pointer;\n					font: 700 18px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				#bcma-settings-close:hover {\n					background: rgba(220,38,38,0.2);\n					border-color: rgba(220,38,38,0.55);\n					color: #fecaca;\n				}\n				.bcma-settings-check {\n					display: flex;\n					align-items: center;\n					gap: 7px;\n					margin-bottom: 12px;\n					cursor: pointer;\n				}\n				.bcma-settings-check input {\n					accent-color: #3b82f6;\n				}\n				.bcma-settings-section-title {\n					margin: 0 0 7px;\n					padding-top: 9px;\n					border-top: 1px solid rgba(255,255,255,0.14);\n					font-size: 13px;\n					font-weight: 700;\n					color: #e5e7eb;\n				}\n				.bcma-settings-sound {\n					margin-bottom: 9px;\n				}\n				.bcma-settings-sound-title {\n					margin-bottom: 5px;\n					color: #93c5fd;\n					font-size: 12px;\n					font-weight: 600;\n				}\n				.bcma-settings-radio {\n					display: flex;\n					align-items: center;\n					gap: 6px;\n					margin: 3px 0;\n					cursor: pointer;\n				}\n				.bcma-settings-radio input {\n					accent-color: #3b82f6;\n				}\n\n				/* ===== v1.1.2 draggable settings + log export ===== */\n				#bcma-settings-panel {\n					position: absolute;\n					left: 50%;\n					top: 50%;\n					transform: translate(-50%, -50%);\n					margin: 0;\n				}\n				.bcma-settings-header {\n					cursor: grab;\n					user-select: none;\n					touch-action: none;\n				}\n				.bcma-settings-header:active {\n					cursor: grabbing;\n				}\n				.bcma-settings-log-info {\n					margin: 2px 0 8px;\n					padding: 6px 8px;\n					border: 1px solid rgba(255,255,255,0.1);\n					border-radius: 8px;\n					background: rgba(255,255,255,0.035);\n					font-size: 12px;\n					color: #cbd5e1;\n				}\n				.bcma-settings-log-row {\n					display: flex;\n					justify-content: space-between;\n					gap: 10px;\n					line-height: 1.6;\n				}\n				.bcma-settings-log-value {\n					color: #93c5fd;\n					text-align: right;\n					overflow: hidden;\n					text-overflow: ellipsis;\n					white-space: nowrap;\n				}\n				.bcma-settings-actions {\n					display: flex;\n					flex-wrap: wrap;\n					gap: 6px;\n					margin-top: 2px;\n				}\n				.bcma-settings-button,\n				.bcma-log-btn {\n					appearance: none;\n					-webkit-appearance: none;\n					margin: 0;\n					padding: 6px 9px;\n					border: 1px solid rgba(255,255,255,0.2);\n					border-radius: 7px;\n					background: #2a2d34;\n					color: #e5e7eb;\n					cursor: pointer;\n					font: 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-settings-button:hover,\n				.bcma-log-btn:hover {\n					background: #3a3f49;\n					border-color: rgba(255,255,255,0.35);\n				}\n				.bcma-settings-button.primary,\n				.bcma-log-btn.primary {\n					background: #1e3a5f;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				#bcma-log-overlay {\n					position: fixed;\n					inset: 0;\n					z-index: 2147483647;\n					display: grid;\n					place-items: center;\n					background: rgba(0,0,0,0.45);\n					pointer-events: auto;\n				}\n				#bcma-log-overlay[hidden] {\n					display: none;\n				}\n				#bcma-log-panel {\n					width: 340px;\n					max-width: calc(100vw - 24px);\n					max-height: calc(100vh - 24px);\n					overflow-y: auto;\n					box-sizing: border-box;\n					padding: 10px 12px 12px;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 12px;\n					background: rgba(0,0,0,0.88);\n					box-shadow: 0 10px 40px rgba(0,0,0,0.5);\n					backdrop-filter: blur(8px);\n					color: #fff;\n					font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-log-header {\n					display: flex;\n					align-items: center;\n					justify-content: space-between;\n					gap: 8px;\n					margin-bottom: 6px;\n				}\n				.bcma-log-title {\n					margin: 0;\n					font-size: 16px;\n					font-weight: 700;\n				}\n				#bcma-log-close {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 26px;\n					height: 26px;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #d1d5db;\n					cursor: pointer;\n					font: 700 18px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				#bcma-log-close:hover {\n					background: rgba(220,38,38,0.2);\n					border-color: rgba(220,38,38,0.55);\n					color: #fecaca;\n				}\n				.bcma-log-source {\n					margin-bottom: 10px;\n					color: #93c5fd;\n					font-size: 12px;\n				}\n				.bcma-log-field {\n					margin-bottom: 8px;\n				}\n				.bcma-log-field[hidden] {\n					display: none;\n				}\n				.bcma-log-field-title {\n					margin: 8px 0 4px;\n					color: #e5e7eb;\n					font-size: 12px;\n					font-weight: 700;\n				}\n				.bcma-log-inline {\n					display: flex;\n					flex-wrap: wrap;\n					gap: 10px;\n				}\n				.bcma-log-check {\n					display: flex;\n					align-items: center;\n					gap: 6px;\n					margin: 4px 0;\n					cursor: pointer;\n				}\n				.bcma-log-check input {\n					accent-color: #3b82f6;\n				}\n				.bcma-log-footer {\n					display: flex;\n					justify-content: flex-end;\n					gap: 7px;\n					margin-top: 12px;\n				}\n\n				#bcma-settings-overlay:not([hidden]) {\n					display: block;\n				}\n\n				/* ===== v1.2.0 room actions ===== */\n				.bcma-room-actions {\n					position: absolute;\n					bottom: 1px;\n					left: 50%;\n					z-index: 6;\n					display: flex;\n					gap: 3px;\n					padding: 2px;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 6px;\n					background: rgba(0,0,0,0.86);\n					box-shadow: 0 2px 10px rgba(0,0,0,0.45);\n					transform: translateX(-50%) translateY(3px);\n					opacity: 0;\n					visibility: hidden;\n					pointer-events: none;\n					transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease;\n				}\n				.bcma-account:hover .bcma-room-actions,\n				.bcma-account:focus-within .bcma-room-actions {\n					opacity: 1;\n					visibility: visible;\n					pointer-events: auto;\n					transform: translateX(-50%) translateY(0);\n				}\n				.bcma-room-action {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 20px;\n					height: 20px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 5px;\n					background: #2a2d34;\n					color: #e5e7eb;\n					cursor: pointer;\n					font: 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-room-action:hover {\n					background: #3b82f6;\n					border-color: #93c5fd;\n					color: #fff;\n				}\n				.bcma-room-action:disabled {\n					opacity: 0.45;\n					cursor: wait;\n				}\n				@media (hover: none) {\n					.bcma-room-actions {\n						opacity: 1;\n						visibility: visible;\n						pointer-events: auto;\n						transform: translateX(-50%) translateY(0);\n					}\n				}\n\n				/* ===== v1.2.2 collapsible account bar ===== */\n				#bcma-bar-toggle {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 16px;\n					height: 16px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 5px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 700 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					align-self: center;\n					flex: 0 0 auto;\n					outline: none;\n				}\n				#bcma-bar-toggle:hover {\n					background: rgba(255,255,255,0.1);\n					border-color: rgba(255,255,255,0.22);\n					color: #fff;\n				}\n				#bcma-bar.collapsed {\n					width: 52px;\n					min-width: 52px;\n					max-width: 52px;\n					padding: 3px 0 0;\n					gap: 0;\n					flex-direction: column;\n					align-items: center;\n				}\n				#bcma-bar.collapsed #bcma-bar-toggle {\n					width: 100%;\n					height: 24px;\n					border-radius: 9px;\n					background: rgba(255,255,255,0.07);\n					color: #e5e7eb;\n					font-size: 16px;\n				}\n				#bcma-bar.collapsed #bcma-drag,\n				#bcma-bar.collapsed #bcma-list,\n				#bcma-bar.collapsed #bcma-settings {\n					display: none;\n				}\n\n				#bcma-bar-toggle {\n					position: relative;\n				}\n				#bcma-bar-toggle::before {\n					content: "";\n					position: absolute;\n					left: -3px;\n					right: -3px;\n					top: 50%;\n					height: 40px;\n					transform: translateY(-50%);\n					border-radius: 8px;\n				}\n				#bcma-bar-toggle:hover::before {\n					background: rgba(255,255,255,0.08);\n				}\n				#bcma-bar.collapsed #bcma-bar-toggle::before {\n					display: none;\n				}\n\n				/* ===== v1.3.0 settings tabs + broadcast UI ===== */\n				#bcma-settings-panel {\n					width: 380px;\n				}\n				.bcma-settings-tabs {\n					display: flex;\n					gap: 4px;\n					margin: 2px 0 10px;\n					padding-bottom: 6px;\n					border-bottom: 1px solid rgba(255,255,255,0.14);\n				}\n				.bcma-settings-tab {\n					appearance: none;\n					-webkit-appearance: none;\n					flex: 1 1 0;\n					margin: 0;\n					padding: 6px 8px;\n					border: 1px solid rgba(255,255,255,0.16);\n					border-radius: 7px;\n					background: #242830;\n					color: #cbd5e1;\n					cursor: pointer;\n					font: 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-settings-tab:hover {\n					background: #303641;\n					color: #fff;\n				}\n				.bcma-settings-tab.active {\n					background: #1e3a5f;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				.bcma-settings-page[hidden] {\n					display: none;\n				}\n				.bcma-broadcast-intro {\n					margin: 0 0 8px;\n					color: #9ca3af;\n					font-size: 11px;\n					line-height: 1.4;\n				}\n				.bcma-broadcast-toolbar {\n					display: flex;\n					justify-content: flex-end;\n					margin-bottom: 6px;\n				}\n				.bcma-broadcast-list {\n					max-height: 270px;\n					overflow-y: auto;\n					overflow-x: hidden;\n				}\n				.bcma-broadcast-empty {\n					padding: 12px 4px;\n					color: #6b7280;\n					font-size: 12px;\n					text-align: center;\n				}\n				.bcma-broadcast-head,\n				.bcma-broadcast-row {\n					display: grid;\n					grid-template-columns: 24px minmax(0,1fr) minmax(0,1fr) 72px 20px;\n					gap: 4px;\n					align-items: center;\n				}\n				.bcma-broadcast-head {\n					padding: 3px 0 4px;\n					color: #9ca3af;\n					font-size: 10px;\n					text-align: center;\n				}\n				.bcma-broadcast-row {\n					padding: 4px 0;\n					border-top: 1px solid rgba(255,255,255,0.07);\n				}\n				.bcma-broadcast-number {\n					color: #93c5fd;\n					font-size: 11px;\n					text-align: center;\n				}\n				.bcma-broadcast-endpoint {\n					display: flex;\n					align-items: center;\n					gap: 2px;\n					min-width: 0;\n					color: #9ca3af;\n					font-size: 10px;\n				}\n				.bcma-broadcast-select {\n					width: 100%;\n					min-width: 0;\n					margin: 0;\n					padding: 3px 3px;\n					border: 1px solid #374151;\n					border-radius: 5px;\n					background: #1f232b;\n					color: #e5e7eb;\n					font: 10px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-broadcast-select:focus {\n					border-color: #60a5fa;\n				}\n				.bcma-broadcast-visibility {\n					width: 100%;\n					min-width: 0;\n				}\n				.bcma-broadcast-remove {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 20px;\n					height: 20px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 5px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 700 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-broadcast-remove:hover {\n					background: rgba(220,38,38,0.18);\n					border-color: rgba(220,38,38,0.55);\n					color: #fecaca;\n				}\n\n				/* ===== v1.4.0 quick pane ===== */\n				.bcma-quick-picker {\n					display: flex;\n					align-items: center;\n					gap: 6px;\n					margin-bottom: 7px;\n					color: #9ca3af;\n					font-size: 11px;\n				}\n				.bcma-quick-select {\n					flex: 1 1 auto;\n					min-width: 0;\n					margin: 0;\n					padding: 4px 5px;\n					border: 1px solid #374151;\n					border-radius: 5px;\n					background: #1f232b;\n					color: #e5e7eb;\n					font: 11px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-quick-select:focus {\n					border-color: #60a5fa;\n				}\n				.bcma-quick-status {\n					min-height: 15px;\n					margin-bottom: 3px;\n					color: #93c5fd;\n					font-size: 11px;\n				}\n				.bcma-quick-status.error {\n					color: #fca5a5;\n				}\n				.bcma-quick-body {\n					display: flex;\n					flex-direction: column;\n					gap: 1px;\n				}\n				.bcma-quick-row {\n					display: grid;\n					grid-template-columns: 48px 40px minmax(0,1fr) 40px 48px;\n					gap: 3px;\n					align-items: center;\n					padding: 4px 0;\n					border-top: 1px solid rgba(255,255,255,0.07);\n				}\n				.bcma-quick-row-action {\n					grid-template-columns: minmax(0,1fr) auto;\n				}\n				.bcma-quick-value {\n					min-width: 0;\n					overflow: hidden;\n					color: #e5e7eb;\n					font-size: 11px;\n					text-align: center;\n					text-overflow: ellipsis;\n					white-space: nowrap;\n				}\n				.bcma-quick-row-action .bcma-quick-value {\n					text-align: left;\n				}\n				.bcma-quick-btn {\n					appearance: none;\n					-webkit-appearance: none;\n					box-sizing: border-box;\n					width: 100%;\n					height: 22px;\n					margin: 0;\n					padding: 0 3px;\n					border: 1px solid #374151;\n					border-radius: 5px;\n					background: #242830;\n					color: #cbd5e1;\n					cursor: pointer;\n					font: 10px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-quick-btn:hover {\n					background: #303641;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				.bcma-quick-btn.primary {\n					padding: 0 8px;\n					background: #1e3a5f;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				.bcma-quick-btn:disabled {\n					opacity: 0.35;\n					cursor: not-allowed;\n				}\n				.bcma-quick-note {\n					padding: 5px 0 2px;\n					color: #9ca3af;\n					font-size: 10px;\n					line-height: 1.4;\n				}\n';
+  var styles_default = '\n				#bcma-bar {\n					position: fixed;\n					top: 8px;\n					left: 50%;\n					transform: translateX(-50%);\n					z-index: 2147483647;\n					display: flex;\n					align-items: flex-start;\n					gap: 6px;\n					padding: 5px 7px;\n					box-sizing: border-box;\n					max-width: calc(100vw - 16px);\n					border: 1px solid rgba(255,255,255,0.14);\n					border-radius: 12px;\n					background: rgba(18,19,24,0.88);\n					box-shadow: 0 6px 24px rgba(0,0,0,0.35);\n					backdrop-filter: blur(8px);\n					font: 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					color: #fff;\n					user-select: none;\n					pointer-events: auto;\n				}\n				#bcma-drag {\n					cursor: grab;\n					opacity: 0.55;\n					padding: 0 2px;\n					font-size: 16px;\n					line-height: 1;\n				}\n				#bcma-drag:active { cursor: grabbing; }\n				#bcma-list {\n					display: flex;\n					align-items: flex-start;\n					gap: 8px;\n					max-width: calc(100vw - 70px);\n					overflow-x: auto;\n					overflow-y: hidden;\n					scrollbar-width: thin;\n				}\n				.bcma-account {\n					display: flex;\n					flex-direction: column;\n					align-items: center;\n					gap: 3px;\n					min-width: 48px;\n					max-width: 76px;\n					flex: 0 0 auto;\n				}\n				.bcma-acc, .bcma-add {\n					appearance: none;\n					-webkit-appearance: none;\n					box-sizing: border-box;\n					margin: 0;\n					padding: 0;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 10px;\n					background: #2a2d34;\n					color: #fff;\n					cursor: pointer;\n					font: inherit;\n					outline: none;\n				}\n				.bcma-acc {\n					position: relative;\n					width: 40px;\n					height: 40px;\n					display: grid;\n					place-items: center;\n					transition: opacity 120ms ease, filter 120ms ease, background 120ms ease;\n				}\n				.bcma-acc:hover, .bcma-add:hover {\n					background: #3a3f49;\n					border-color: rgba(255,255,255,0.35);\n				}\n				.bcma-acc.active {\n					background: #1e3a5f;\n					border-color: #93c5fd;\n					box-shadow: 0 0 0 2px rgba(59,130,246,0.75);\n				}\n				.bcma-acc.online {\n					background: #2f3d33;\n					border-color: rgba(74,222,128,0.55);\n					box-shadow: 0 0 10px rgba(74,222,128,0.16);\n				}\n				.bcma-acc.active.online {\n					background: #1e3a5f;\n					border-color: #93c5fd;\n					box-shadow: 0 0 0 2px rgba(59,130,246,0.75), 0 0 12px rgba(74,222,128,0.2);\n				}\n				.bcma-acc.offline {\n					opacity: 0.38;\n					filter: grayscale(0.75);\n				}\n				.bcma-name, .bcma-room {\n					max-width: 76px;\n					overflow: hidden;\n					text-overflow: ellipsis;\n					white-space: nowrap;\n					text-align: center;\n					line-height: 1.2;\n				}\n				.bcma-name {\n					font-size: 11px;\n					font-weight: 600;\n					color: #e5e7eb;\n				}\n				.bcma-room {\n					font-size: 10px;\n					color: #93c5fd;\n				}\n				.bcma-name:empty, .bcma-room:empty {\n					display: none;\n				}\n				.bcma-account.offline .bcma-name,\n				.bcma-account.offline .bcma-room {\n					opacity: 0.55;\n				}\n				.bcma-add {\n					width: 32px;\n					height: 40px;\n					font-size: 20px;\n					line-height: 1;\n					color: #cbd5e1;\n					flex: 0 0 auto;\n				}\n				.bcma-frame {\n					position: fixed;\n					inset: 0;\n					width: 100%;\n					height: 100%;\n					border: 0;\n					background: #000;\n					z-index: 2147483000;\n				}\n\n				/* ===== v1.0.3 compact square tiles ===== */\n				#bcma-bar {\n					width: auto;\n					max-width: calc(100vw - 16px);\n					flex-direction: row;\n					align-items: flex-start;\n					gap: 6px;\n					padding: 5px 7px;\n				}\n				#bcma-drag {\n					text-align: left;\n					align-self: center;\n					padding: 0 2px;\n					font-size: 16px;\n				}\n				#bcma-list {\n					max-width: calc(100vw - 70px);\n					max-height: none;\n					flex-direction: row;\n					align-items: flex-start;\n					gap: 8px;\n					overflow-x: auto;\n					overflow-y: hidden;\n				}\n				.bcma-account {\n					position: relative;\n					width: 88px;\n					min-width: 88px;\n					max-width: 88px;\n					flex-direction: column;\n					align-items: center;\n					gap: 2px;\n					padding: 8px 0 0;\n					flex: 0 0 auto;\n				}\n				.bcma-close {\n					appearance: none;\n					-webkit-appearance: none;\n					box-sizing: border-box;\n					position: absolute;\n					left: 0;\n					top: 16px;\n					z-index: 3;\n					width: 24px;\n					min-width: 24px;\n					height: 24px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 700 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				/* Enlarge the touch target without enlarging the visible X. */\n				.bcma-close::before {\n					content: "";\n					position: absolute;\n					inset: -5px;\n					border-radius: 9px;\n				}\n				.bcma-close:hover {\n					background: rgba(220, 38, 38, 0.18);\n					border-color: rgba(220, 38, 38, 0.55);\n					color: #fecaca;\n				}\n				.bcma-close.disabled {\n					opacity: 0.28;\n					cursor: not-allowed;\n				}\n				.bcma-close.disabled:hover {\n					background: transparent;\n					border-color: transparent;\n					color: #9ca3af;\n				}\n				.bcma-icon {\n					position: relative;\n					width: 40px;\n					height: 40px;\n					flex: 0 0 auto;\n					margin: 0 auto;\n				}\n				.bcma-acc {\n					width: 40px;\n					height: 40px;\n					min-width: 0;\n					flex: none;\n					display: grid;\n					place-items: center;\n					padding: 0;\n					overflow: visible;\n				}\n				.bcma-avatar {\n					font-weight: 700;\n					font-size: 14px;\n					line-height: 1;\n				}\n				.bcma-name {\n					width: 84px;\n					max-width: 84px;\n					font-size: 11px;\n					font-weight: 600;\n					line-height: 1.2;\n					text-align: center;\n					color: #e5e7eb;\n				}\n				.bcma-room {\n					width: 84px;\n					max-width: 84px;\n					font-size: 9px;\n					line-height: 1.2;\n					text-align: center;\n					color: #93c5fd;\n				}\n				.bcma-unread {\n					position: absolute;\n					top: -6px;\n					right: -6px;\n					min-width: 16px;\n					height: 16px;\n					padding: 0 4px;\n					box-sizing: content-box;\n					border-radius: 8px;\n					background: #6b7280;\n					color: #fff;\n					font: 700 10px/16px system-ui, -apple-system, "Segoe UI", sans-serif;\n					text-align: center;\n					white-space: nowrap;\n					box-shadow: 0 0 0 2px #141418;\n					pointer-events: none;\n				}\n				.bcma-unread.chat { background: #2563eb; }\n				.bcma-unread.whisper { background: #dc2626; }\n				.bcma-unread.muted { background: #6b7280; }\n				.bcma-unread.empty {\n					visibility: hidden;\n				}\n				.bcma-add {\n					width: 32px;\n					height: 32px;\n					margin: 12px 0 0;\n					font-size: 20px;\n					align-self: flex-start;\n					flex: 0 0 auto;\n				}\n\n				/* ===== v1.0.4 background-message feed ===== */\n				#bcma-feed-toggle {\n					appearance: none;\n					-webkit-appearance: none;\n					position: absolute;\n					left: 50%;\n					bottom: -15px;\n					transform: translateX(-50%);\n					z-index: 5;\n					width: 52px;\n					height: 16px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-top: 0;\n					border-radius: 0 0 8px 8px;\n					background: rgba(0,0,0,0.72);\n					color: #e5e7eb;\n					cursor: pointer;\n					font: 700 10px/12px system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				#bcma-feed-toggle:hover {\n					background: rgba(20,20,24,0.9);\n					color: #fff;\n				}\n				#bcma-feed {\n					position: absolute;\n					top: calc(100% + 17px);\n					left: 0;\n					z-index: 4;\n					width: 22em;\n					height: 19.6em; /* 14 lines at line-height 1.4 */\n					padding: 4px 6px;\n					box-sizing: content-box;\n					overflow: hidden;\n					border: 1px solid rgba(255,255,255,0.16);\n					border-radius: 10px;\n					background: rgba(0,0,0,0.72);\n					backdrop-filter: blur(5px);\n					color: #fff;\n					font-size: 11px;\n					line-height: 1.4;\n					text-align: left;\n					pointer-events: auto;\n				}\n				#bcma-feed[hidden] {\n					display: none;\n				}\n				.bcma-feed-line {\n					height: 1.4em;\n					line-height: 1.4;\n					white-space: nowrap;\n					overflow: hidden;\n					text-overflow: ellipsis;\n				}\n			\n\n				/* ===== v1.1.1 settings ===== */\n				#bcma-settings {\n					appearance: none;\n					-webkit-appearance: none;\n					position: absolute;\n					right: 4px;\n					bottom: 0;\n					z-index: 6;\n					width: 18px;\n					height: 18px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				#bcma-settings:hover {\n					background: rgba(255,255,255,0.1);\n					border-color: rgba(255,255,255,0.25);\n					color: #fff;\n				}\n				#bcma-settings-overlay {\n					position: fixed;\n					inset: 0;\n					z-index: 2147483647;\n					display: grid;\n					place-items: center;\n					background: rgba(0,0,0,0.45);\n					pointer-events: auto;\n				}\n				#bcma-settings-overlay[hidden] {\n					display: none;\n				}\n				#bcma-settings-panel {\n					width: 310px;\n					max-width: calc(100vw - 24px);\n					max-height: calc(100vh - 24px);\n					overflow-y: auto;\n					box-sizing: border-box;\n					padding: 10px 12px 12px;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 12px;\n					background: rgba(0,0,0,0.86);\n					box-shadow: 0 10px 40px rgba(0,0,0,0.5);\n					backdrop-filter: blur(8px);\n					color: #fff;\n					font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-settings-header {\n					display: flex;\n					align-items: center;\n					justify-content: space-between;\n					gap: 8px;\n					margin-bottom: 10px;\n				}\n				.bcma-settings-title {\n					margin: 0;\n					font-size: 16px;\n					font-weight: 700;\n					color: #fff;\n				}\n				#bcma-settings-close {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 26px;\n					height: 26px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #d1d5db;\n					cursor: pointer;\n					font: 700 18px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				#bcma-settings-close:hover {\n					background: rgba(220,38,38,0.2);\n					border-color: rgba(220,38,38,0.55);\n					color: #fecaca;\n				}\n				.bcma-settings-check {\n					display: flex;\n					align-items: center;\n					gap: 7px;\n					margin-bottom: 12px;\n					cursor: pointer;\n				}\n				.bcma-settings-check input {\n					accent-color: #3b82f6;\n				}\n				.bcma-settings-section-title {\n					margin: 0 0 7px;\n					padding-top: 9px;\n					border-top: 1px solid rgba(255,255,255,0.14);\n					font-size: 13px;\n					font-weight: 700;\n					color: #e5e7eb;\n				}\n				.bcma-settings-sound {\n					margin-bottom: 9px;\n				}\n				.bcma-settings-sound-title {\n					margin-bottom: 5px;\n					color: #93c5fd;\n					font-size: 12px;\n					font-weight: 600;\n				}\n				.bcma-settings-radio {\n					display: flex;\n					align-items: center;\n					gap: 6px;\n					margin: 3px 0;\n					cursor: pointer;\n				}\n				.bcma-settings-radio input {\n					accent-color: #3b82f6;\n				}\n\n				/* ===== v1.1.2 draggable settings + log export ===== */\n				#bcma-settings-panel {\n					position: absolute;\n					left: 50%;\n					top: 50%;\n					transform: translate(-50%, -50%);\n					margin: 0;\n				}\n				.bcma-settings-header {\n					cursor: grab;\n					user-select: none;\n					touch-action: none;\n				}\n				.bcma-settings-header:active {\n					cursor: grabbing;\n				}\n				.bcma-settings-log-info {\n					margin: 2px 0 8px;\n					padding: 6px 8px;\n					border: 1px solid rgba(255,255,255,0.1);\n					border-radius: 8px;\n					background: rgba(255,255,255,0.035);\n					font-size: 12px;\n					color: #cbd5e1;\n				}\n				.bcma-settings-log-row {\n					display: flex;\n					justify-content: space-between;\n					gap: 10px;\n					line-height: 1.6;\n				}\n				.bcma-settings-log-value {\n					color: #93c5fd;\n					text-align: right;\n					overflow: hidden;\n					text-overflow: ellipsis;\n					white-space: nowrap;\n				}\n				.bcma-settings-actions {\n					display: flex;\n					flex-wrap: wrap;\n					gap: 6px;\n					margin-top: 2px;\n				}\n				.bcma-settings-button,\n				.bcma-log-btn {\n					appearance: none;\n					-webkit-appearance: none;\n					margin: 0;\n					padding: 6px 9px;\n					border: 1px solid rgba(255,255,255,0.2);\n					border-radius: 7px;\n					background: #2a2d34;\n					color: #e5e7eb;\n					cursor: pointer;\n					font: 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-settings-button:hover,\n				.bcma-log-btn:hover {\n					background: #3a3f49;\n					border-color: rgba(255,255,255,0.35);\n				}\n				.bcma-settings-button.primary,\n				.bcma-log-btn.primary {\n					background: #1e3a5f;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				#bcma-log-overlay {\n					position: fixed;\n					inset: 0;\n					z-index: 2147483647;\n					display: grid;\n					place-items: center;\n					background: rgba(0,0,0,0.45);\n					pointer-events: auto;\n				}\n				#bcma-log-overlay[hidden] {\n					display: none;\n				}\n				#bcma-log-panel {\n					width: 340px;\n					max-width: calc(100vw - 24px);\n					max-height: calc(100vh - 24px);\n					overflow-y: auto;\n					box-sizing: border-box;\n					padding: 10px 12px 12px;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 12px;\n					background: rgba(0,0,0,0.88);\n					box-shadow: 0 10px 40px rgba(0,0,0,0.5);\n					backdrop-filter: blur(8px);\n					color: #fff;\n					font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-log-header {\n					display: flex;\n					align-items: center;\n					justify-content: space-between;\n					gap: 8px;\n					margin-bottom: 6px;\n				}\n				.bcma-log-title {\n					margin: 0;\n					font-size: 16px;\n					font-weight: 700;\n				}\n				#bcma-log-close {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 26px;\n					height: 26px;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 6px;\n					background: transparent;\n					color: #d1d5db;\n					cursor: pointer;\n					font: 700 18px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				#bcma-log-close:hover {\n					background: rgba(220,38,38,0.2);\n					border-color: rgba(220,38,38,0.55);\n					color: #fecaca;\n				}\n				.bcma-log-source {\n					margin-bottom: 10px;\n					color: #93c5fd;\n					font-size: 12px;\n				}\n				.bcma-log-field {\n					margin-bottom: 8px;\n				}\n				.bcma-log-field[hidden] {\n					display: none;\n				}\n				.bcma-log-field-title {\n					margin: 8px 0 4px;\n					color: #e5e7eb;\n					font-size: 12px;\n					font-weight: 700;\n				}\n				.bcma-log-inline {\n					display: flex;\n					flex-wrap: wrap;\n					gap: 10px;\n				}\n				.bcma-log-check {\n					display: flex;\n					align-items: center;\n					gap: 6px;\n					margin: 4px 0;\n					cursor: pointer;\n				}\n				.bcma-log-check input {\n					accent-color: #3b82f6;\n				}\n				.bcma-log-footer {\n					display: flex;\n					justify-content: flex-end;\n					gap: 7px;\n					margin-top: 12px;\n				}\n\n				#bcma-settings-overlay:not([hidden]) {\n					display: block;\n				}\n\n				/* ===== v1.2.0 room actions ===== */\n				.bcma-room-actions {\n					position: absolute;\n					bottom: 1px;\n					left: 50%;\n					z-index: 6;\n					display: flex;\n					gap: 3px;\n					padding: 2px;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 6px;\n					background: rgba(0,0,0,0.86);\n					box-shadow: 0 2px 10px rgba(0,0,0,0.45);\n					transform: translateX(-50%) translateY(3px);\n					opacity: 0;\n					visibility: hidden;\n					pointer-events: none;\n					transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease;\n				}\n				.bcma-account:hover .bcma-room-actions,\n				.bcma-account:focus-within .bcma-room-actions {\n					opacity: 1;\n					visibility: visible;\n					pointer-events: auto;\n					transform: translateX(-50%) translateY(0);\n				}\n				.bcma-room-action {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 20px;\n					height: 20px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 5px;\n					background: #2a2d34;\n					color: #e5e7eb;\n					cursor: pointer;\n					font: 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-room-action:hover {\n					background: #3b82f6;\n					border-color: #93c5fd;\n					color: #fff;\n				}\n				.bcma-room-action:disabled {\n					opacity: 0.45;\n					cursor: wait;\n				}\n				@media (hover: none) {\n					.bcma-room-actions {\n						opacity: 1;\n						visibility: visible;\n						pointer-events: auto;\n						transform: translateX(-50%) translateY(0);\n					}\n				}\n\n				/* ===== v1.2.2 collapsible account bar ===== */\n				#bcma-bar-toggle {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 16px;\n					height: 16px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 5px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 700 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					align-self: center;\n					flex: 0 0 auto;\n					outline: none;\n				}\n				#bcma-bar-toggle:hover {\n					background: rgba(255,255,255,0.1);\n					border-color: rgba(255,255,255,0.22);\n					color: #fff;\n				}\n				#bcma-bar.collapsed {\n					width: 52px;\n					min-width: 52px;\n					max-width: 52px;\n					padding: 3px 0 0;\n					gap: 0;\n					flex-direction: column;\n					align-items: center;\n				}\n				#bcma-bar.collapsed #bcma-bar-toggle {\n					width: 100%;\n					height: 24px;\n					border-radius: 9px;\n					background: rgba(255,255,255,0.07);\n					color: #e5e7eb;\n					font-size: 16px;\n				}\n				#bcma-bar.collapsed #bcma-drag,\n				#bcma-bar.collapsed #bcma-list,\n				#bcma-bar.collapsed #bcma-settings {\n					display: none;\n				}\n\n				#bcma-bar-toggle {\n					position: relative;\n				}\n				#bcma-bar-toggle::before {\n					content: "";\n					position: absolute;\n					left: -3px;\n					right: -3px;\n					top: 50%;\n					height: 40px;\n					transform: translateY(-50%);\n					border-radius: 8px;\n				}\n				#bcma-bar-toggle:hover::before {\n					background: rgba(255,255,255,0.08);\n				}\n				#bcma-bar.collapsed #bcma-bar-toggle::before {\n					display: none;\n				}\n\n				/* ===== v1.3.0 settings tabs + broadcast UI ===== */\n				#bcma-settings-panel {\n					width: 380px;\n				}\n				.bcma-settings-tabs {\n					display: flex;\n					gap: 4px;\n					margin: 2px 0 10px;\n					padding-bottom: 6px;\n					border-bottom: 1px solid rgba(255,255,255,0.14);\n				}\n				.bcma-settings-tab {\n					appearance: none;\n					-webkit-appearance: none;\n					flex: 1 1 0;\n					margin: 0;\n					padding: 6px 8px;\n					border: 1px solid rgba(255,255,255,0.16);\n					border-radius: 7px;\n					background: #242830;\n					color: #cbd5e1;\n					cursor: pointer;\n					font: 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-settings-tab:hover {\n					background: #303641;\n					color: #fff;\n				}\n				.bcma-settings-tab.active {\n					background: #1e3a5f;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				.bcma-settings-page[hidden] {\n					display: none;\n				}\n				.bcma-broadcast-intro {\n					margin: 0 0 8px;\n					color: #9ca3af;\n					font-size: 11px;\n					line-height: 1.4;\n				}\n				.bcma-broadcast-toolbar {\n					display: flex;\n					justify-content: flex-end;\n					margin-bottom: 6px;\n				}\n				.bcma-broadcast-list {\n					max-height: 270px;\n					overflow-y: auto;\n					overflow-x: hidden;\n				}\n				.bcma-broadcast-empty {\n					padding: 12px 4px;\n					color: #6b7280;\n					font-size: 12px;\n					text-align: center;\n				}\n				.bcma-broadcast-head,\n				.bcma-broadcast-row {\n					display: grid;\n					grid-template-columns: 24px minmax(0,1fr) minmax(0,1fr) 72px 20px;\n					gap: 4px;\n					align-items: center;\n				}\n				.bcma-broadcast-head {\n					padding: 3px 0 4px;\n					color: #9ca3af;\n					font-size: 10px;\n					text-align: center;\n				}\n				.bcma-broadcast-row {\n					padding: 4px 0;\n					border-top: 1px solid rgba(255,255,255,0.07);\n				}\n				.bcma-broadcast-number {\n					color: #93c5fd;\n					font-size: 11px;\n					text-align: center;\n				}\n				.bcma-broadcast-endpoint {\n					display: flex;\n					align-items: center;\n					gap: 2px;\n					min-width: 0;\n					color: #9ca3af;\n					font-size: 10px;\n				}\n				.bcma-broadcast-select {\n					width: 100%;\n					min-width: 0;\n					margin: 0;\n					padding: 3px 3px;\n					border: 1px solid #374151;\n					border-radius: 5px;\n					background: #1f232b;\n					color: #e5e7eb;\n					font: 10px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-broadcast-select:focus {\n					border-color: #60a5fa;\n				}\n				.bcma-broadcast-visibility {\n					width: 100%;\n					min-width: 0;\n				}\n				.bcma-broadcast-remove {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 20px;\n					height: 20px;\n					margin: 0;\n					padding: 0;\n					border: 1px solid transparent;\n					border-radius: 5px;\n					background: transparent;\n					color: #9ca3af;\n					cursor: pointer;\n					font: 700 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-broadcast-remove:hover {\n					background: rgba(220,38,38,0.18);\n					border-color: rgba(220,38,38,0.55);\n					color: #fecaca;\n				}\n\n				/* ===== v1.4.0 quick pane ===== */\n				.bcma-quick-picker {\n					display: flex;\n					align-items: center;\n					gap: 6px;\n					margin-bottom: 7px;\n					color: #9ca3af;\n					font-size: 11px;\n				}\n				.bcma-quick-select {\n					flex: 1 1 auto;\n					min-width: 0;\n					margin: 0;\n					padding: 4px 5px;\n					border: 1px solid #374151;\n					border-radius: 5px;\n					background: #1f232b;\n					color: #e5e7eb;\n					font: 11px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-quick-select:focus {\n					border-color: #60a5fa;\n				}\n				.bcma-quick-status {\n					min-height: 15px;\n					margin-bottom: 3px;\n					color: #93c5fd;\n					font-size: 11px;\n				}\n				.bcma-quick-status.error {\n					color: #fca5a5;\n				}\n				.bcma-quick-body {\n					display: flex;\n					flex-direction: column;\n					gap: 1px;\n				}\n				.bcma-quick-row {\n					display: grid;\n					grid-template-columns: 48px 40px minmax(0,1fr) 40px 48px;\n					gap: 3px;\n					align-items: center;\n					padding: 4px 0;\n					border-top: 1px solid rgba(255,255,255,0.07);\n				}\n				.bcma-quick-row-action {\n					grid-template-columns: minmax(0,1fr) auto;\n				}\n				.bcma-quick-value {\n					min-width: 0;\n					overflow: hidden;\n					color: #e5e7eb;\n					font-size: 11px;\n					text-align: center;\n					text-overflow: ellipsis;\n					white-space: nowrap;\n				}\n				.bcma-quick-row-action .bcma-quick-value {\n					text-align: left;\n				}\n				.bcma-quick-btn {\n					appearance: none;\n					-webkit-appearance: none;\n					box-sizing: border-box;\n					width: 100%;\n					height: 22px;\n					margin: 0;\n					padding: 0 3px;\n					border: 1px solid #374151;\n					border-radius: 5px;\n					background: #242830;\n					color: #cbd5e1;\n					cursor: pointer;\n					font: 10px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-quick-btn:hover {\n					background: #303641;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				.bcma-quick-btn.primary {\n					padding: 0 8px;\n					background: #1e3a5f;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				.bcma-quick-btn:disabled {\n					opacity: 0.35;\n					cursor: not-allowed;\n				}\n				.bcma-quick-note {\n					padding: 5px 0 2px;\n					color: #9ca3af;\n					font-size: 10px;\n					line-height: 1.4;\n				}\n\n				/* ===== v1.4.1 settings sync ===== */\n				.bcma-sync-picker {\n					display: flex;\n					align-items: center;\n					gap: 6px;\n					margin-bottom: 7px;\n					color: #9ca3af;\n					font-size: 11px;\n				}\n				.bcma-sync-select {\n					flex: 1 1 auto;\n					min-width: 0;\n					margin: 0;\n					padding: 4px 5px;\n					border: 1px solid #374151;\n					border-radius: 5px;\n					background: #1f232b;\n					color: #e5e7eb;\n					font: 11px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n					outline: none;\n				}\n				.bcma-sync-select:focus {\n					border-color: #60a5fa;\n				}\n				.bcma-sync-open {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 100%;\n					margin: 4px 0 8px;\n					padding: 7px 9px;\n					border: 1px solid #60a5fa;\n					border-radius: 7px;\n					background: #1e3a5f;\n					color: #fff;\n					cursor: pointer;\n					font: 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-sync-open:hover {\n					background: #264b78;\n				}\n				.bcma-sync-open:disabled {\n					opacity: 0.4;\n					cursor: not-allowed;\n				}\n				.bcma-sync-status {\n					min-height: 15px;\n					margin-bottom: 6px;\n					color: #93c5fd;\n					font-size: 11px;\n				}\n				.bcma-sync-status.error {\n					color: #fca5a5;\n				}\n				.bcma-sync-note {\n					padding-top: 8px;\n					border-top: 1px solid rgba(255,255,255,0.1);\n					color: #fca5a5;\n					font-size: 11px;\n					line-height: 1.4;\n				}\n				#bcma-sync-overlay {\n					position: fixed;\n					inset: 0;\n					z-index: 2147483647;\n					display: grid;\n					place-items: center;\n					background: rgba(0,0,0,0.55);\n					pointer-events: auto;\n				}\n				#bcma-sync-overlay[hidden] {\n					display: none;\n				}\n				#bcma-sync-panel {\n					width: 660px;\n					max-width: calc(100vw - 24px);\n					max-height: calc(100vh - 24px);\n					display: flex;\n					flex-direction: column;\n					box-sizing: border-box;\n					padding: 10px 12px 12px;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 12px;\n					background: rgba(0,0,0,0.92);\n					box-shadow: 0 10px 40px rgba(0,0,0,0.55);\n					backdrop-filter: blur(8px);\n					color: #fff;\n					font: 12px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-sync-header {\n					display: flex;\n					align-items: center;\n					justify-content: space-between;\n					gap: 8px;\n					margin-bottom: 7px;\n				}\n				.bcma-sync-title {\n					margin: 0;\n					font-size: 16px;\n					font-weight: 700;\n				}\n				.bcma-sync-body {\n					flex: 1 1 auto;\n					min-height: 40px;\n					max-height: calc(100vh - 170px);\n					overflow-y: auto;\n					padding-right: 3px;\n				}\n				.bcma-sync-setting-title {\n					margin: 9px 0 3px;\n					padding-top: 5px;\n					border-top: 1px solid rgba(255,255,255,0.12);\n					color: #93c5fd;\n					font-size: 12px;\n					font-weight: 700;\n				}\n				.bcma-sync-diff {\n					display: grid;\n					grid-template-columns: minmax(120px,0.7fr) minmax(0,1.6fr) 48px;\n					gap: 6px;\n					align-items: start;\n					padding: 4px 0;\n					border-bottom: 1px solid rgba(255,255,255,0.06);\n				}\n				.bcma-sync-field {\n					color: #e5e7eb;\n					font-weight: 600;\n					overflow-wrap: anywhere;\n				}\n				.bcma-sync-field.editable {\n					color: #4ade80;\n				}\n				.bcma-sync-field.readonly {\n					color: #f87171;\n				}\n				.bcma-sync-legend {\n					margin: 4px 0 7px;\n					padding: 5px 6px;\n					border: 1px solid rgba(255,255,255,0.08);\n					border-radius: 6px;\n					background: rgba(255,255,255,0.025);\n					color: #9ca3af;\n					font-size: 10px;\n					line-height: 1.4;\n				}\n				.bcma-sync-values {\n					display: flex;\n					flex-direction: column;\n					gap: 2px;\n					min-width: 0;\n					color: #9ca3af;\n					font-size: 10px;\n				}\n				.bcma-sync-values span {\n					overflow-wrap: anywhere;\n				}\n				.bcma-sync-row-btn {\n					appearance: none;\n					-webkit-appearance: none;\n					height: 22px;\n					padding: 0 5px;\n					border: 1px solid #374151;\n					border-radius: 5px;\n					background: #242830;\n					color: #cbd5e1;\n					cursor: pointer;\n					font: 10px/1 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-sync-row-btn:hover {\n					background: #303641;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				.bcma-sync-row-btn:disabled {\n					opacity: 0.3;\n					cursor: not-allowed;\n				}\n				.bcma-sync-empty {\n					padding: 20px 4px;\n					color: #9ca3af;\n					text-align: center;\n				}\n				.bcma-sync-footer {\n					display: flex;\n					justify-content: flex-end;\n					gap: 7px;\n					margin-top: 10px;\n					padding-top: 8px;\n					border-top: 1px solid rgba(255,255,255,0.12);\n				}\n				.bcma-sync-action {\n					appearance: none;\n					-webkit-appearance: none;\n					padding: 7px 12px;\n					border: 1px solid rgba(255,255,255,0.2);\n					border-radius: 7px;\n					background: #2a2d34;\n					color: #e5e7eb;\n					cursor: pointer;\n					font: 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-sync-action:hover {\n					background: #3a3f49;\n				}\n				.bcma-sync-action.primary {\n					background: #1e3a5f;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				.bcma-sync-action.green {\n					color: #4ade80;\n					border-color: #4ade80;\n					background: #143324;\n				}\n				.bcma-sync-action:disabled {\n					opacity: 0.4;\n					cursor: not-allowed;\n				}\n\n				/* ===== v1.4.5 list sync ===== */\n				.bcma-sync-lists {\n					display: flex;\n					gap: 5px;\n					margin: 0 0 8px;\n				}\n				.bcma-sync-list-open {\n					appearance: none;\n					-webkit-appearance: none;\n					flex: 1 1 0;\n					min-width: 0;\n					padding: 6px 4px;\n					border: 1px solid rgba(255,255,255,0.2);\n					border-radius: 6px;\n					background: #242830;\n					color: #cbd5e1;\n					cursor: pointer;\n					font: 10px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-sync-list-open:hover {\n					background: #303641;\n					border-color: #60a5fa;\n					color: #fff;\n				}\n				.bcma-sync-list-open:disabled {\n					opacity: 0.4;\n					cursor: not-allowed;\n				}\n				#bcma-list-sync-overlay {\n					position: fixed;\n					inset: 0;\n					z-index: 2147483647;\n					display: grid;\n					place-items: center;\n					background: rgba(0,0,0,0.55);\n					pointer-events: auto;\n				}\n				#bcma-list-sync-overlay[hidden] {\n					display: none;\n				}\n				#bcma-list-sync-panel {\n					width: 560px;\n					max-width: calc(100vw - 24px);\n					max-height: calc(100vh - 24px);\n					display: flex;\n					flex-direction: column;\n					box-sizing: border-box;\n					padding: 10px 12px 12px;\n					border: 1px solid rgba(255,255,255,0.18);\n					border-radius: 12px;\n					background: rgba(0,0,0,0.92);\n					box-shadow: 0 10px 40px rgba(0,0,0,0.55);\n					backdrop-filter: blur(8px);\n					color: #fff;\n					font: 12px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-list-body {\n					max-height: calc(100vh - 150px);\n				}\n				.bcma-list-section {\n					padding: 7px 0;\n					border-bottom: 1px solid rgba(255,255,255,0.08);\n				}\n				.bcma-list-title {\n					margin: 0 0 5px;\n					font-size: 13px;\n					font-weight: 700;\n				}\n				.bcma-list-title.added,\n				.bcma-list-ids.added {\n					color: #4ade80;\n				}\n				.bcma-list-title.removed,\n				.bcma-list-ids.removed {\n					color: #f87171;\n				}\n				.bcma-list-ids {\n					display: flex;\n					flex-wrap: wrap;\n					gap: 5px;\n					margin-bottom: 7px;\n					font-size: 12px;\n				}\n				.bcma-list-ids span {\n					padding: 1px 5px;\n					border: 1px solid currentColor;\n					border-radius: 4px;\n					opacity: 0.9;\n				}\n				.bcma-list-sync-btn {\n					appearance: none;\n					-webkit-appearance: none;\n					padding: 5px 9px;\n					border: 1px solid currentColor;\n					border-radius: 6px;\n					background: transparent;\n					cursor: pointer;\n					font: 11px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-list-sync-btn.added {\n					color: #4ade80;\n				}\n				.bcma-list-sync-btn.removed {\n					color: #f87171;\n				}\n				.bcma-list-sync-btn:hover {\n					background: rgba(255,255,255,0.08);\n				}\n				.bcma-list-sync-btn:disabled {\n					opacity: 0.35;\n					cursor: not-allowed;\n				}\n\n				/* ===== v1.4.6 extension settings sync ===== */\n				.bcma-sync-extension-open {\n					appearance: none;\n					-webkit-appearance: none;\n					width: 100%;\n					margin: 0 0 8px;\n					padding: 7px 9px;\n					border: 1px solid #f87171;\n					border-radius: 7px;\n					background: #3a1d20;\n					color: #f87171;\n					cursor: pointer;\n					font: 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-sync-extension-open:hover {\n					background: #4a2428;\n					color: #fecaca;\n				}\n				.bcma-sync-extension-open:disabled {\n					opacity: 0.4;\n					cursor: not-allowed;\n				}\n				#bcma-extension-confirm-overlay,\n				#bcma-extension-sync-overlay {\n					position: fixed;\n					inset: 0;\n					z-index: 2147483647;\n					display: grid;\n					place-items: center;\n					background: rgba(0,0,0,0.6);\n					pointer-events: auto;\n				}\n				#bcma-extension-confirm-overlay[hidden],\n				#bcma-extension-sync-overlay[hidden] {\n					display: none;\n				}\n				#bcma-extension-confirm-panel {\n					width: 480px;\n					max-width: calc(100vw - 24px);\n					box-sizing: border-box;\n					padding: 16px;\n					border: 1px solid rgba(248,113,113,0.7);\n					border-radius: 12px;\n					background: rgba(20,0,0,0.95);\n					box-shadow: 0 10px 40px rgba(0,0,0,0.6);\n					color: #fff;\n					font: 13px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-extension-confirm-text {\n					margin: 0 0 4px;\n					color: #fca5a5;\n				}\n				#bcma-extension-sync-panel {\n					width: 660px;\n					max-width: calc(100vw - 24px);\n					max-height: calc(100vh - 24px);\n					display: flex;\n					flex-direction: column;\n					box-sizing: border-box;\n					padding: 10px 12px 12px;\n					border: 1px solid rgba(248,113,113,0.7);\n					border-radius: 12px;\n					background: rgba(0,0,0,0.94);\n					box-shadow: 0 10px 40px rgba(0,0,0,0.6);\n					backdrop-filter: blur(8px);\n					color: #fff;\n					font: 12px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;\n				}\n				.bcma-extension-warning {\n					margin: 2px 0 8px;\n					padding: 6px 8px;\n					border: 1px solid rgba(248,113,113,0.45);\n					border-radius: 6px;\n					background: rgba(248,113,113,0.08);\n					color: #fca5a5;\n					font-size: 11px;\n					line-height: 1.4;\n				}\n				.bcma-sync-action.danger {\n					border-color: #f87171;\n					background: #3a1d20;\n					color: #fca5a5;\n				}\n';
 
   // src/parent/toolbar.js
   function createToolbar({ state, feed, handlers }) {
@@ -1876,6 +1876,255 @@ ${status}` + (acc.room ? `
     }
   }
 
+  // src/core/settings-sync-i18n.js
+  var SETTING_LABELS = Object.freeze({
+    ChatSettings: "\u804A\u5929\u8BBE\u7F6E",
+    VisualSettings: "\u89C6\u89C9\u8BBE\u7F6E",
+    AudioSettings: "\u97F3\u9891\u8BBE\u7F6E",
+    GameplaySettings: "\u73A9\u6CD5\u8BBE\u7F6E",
+    ArousalSettings: "\u6027\u594B\u8BBE\u7F6E",
+    ImmersionSettings: "\u6C89\u6D78\u8BBE\u7F6E",
+    RestrictionSettings: "\u675F\u7F1A\u8BBE\u7F6E",
+    OnlineSettings: "\u5728\u7EBF\u8BBE\u7F6E",
+    GraphicsSettings: "\u663E\u793A\u8BBE\u7F6E",
+    NotificationSettings: "\u901A\u77E5\u8BBE\u7F6E",
+    GenderSettings: "\u6027\u522B\u8BBE\u7F6E",
+    OnlineSharedSettings: "\u5171\u4EAB\u8BBE\u7F6E",
+    Other: "\u5176\u4ED6"
+  });
+  var FIELD_LABELS = Object.freeze({
+    ChatSettings: {
+      ColorActions: "\u52A8\u4F5C\u67D3\u8272",
+      ColorActivities: "\u884C\u52A8\u67D3\u8272",
+      ColorEmotes: "\u8868\u60C5\u67D3\u8272",
+      ColorNames: "\u59D3\u540D\u67D3\u8272",
+      ColorTheme: "\u4E3B\u9898",
+      DisplayTimestamps: "\u663E\u793A\u65F6\u95F4\u6233",
+      EnterLeave: "\u8FDB\u5165/\u79BB\u5F00\u6D88\u606F\u98CE\u683C",
+      FontSize: "\u5B57\u4F53\u5927\u5C0F",
+      MemberNumbers: "\u663E\u793A\u6210\u5458\u7F16\u53F7",
+      MuStylePoses: "\u4F7F\u7528 : \u4F5C\u4E3A /me \u548C * \u7684\u540C\u4E49\u8BCD",
+      ShowActivities: "\u663E\u793A\u4EA4\u4E92\u52A8\u4F5C&\u9AD8\u6F6E",
+      ShowAutomaticMessages: "\u663E\u793A\u6240\u6709\u81EA\u52A8\u6D88\u606F",
+      ShowBeepChat: "\u5728\u804A\u5929\u4E2D\u663E\u793A\u597D\u53CB\u79C1\u804A\u63D0\u793A",
+      ShowChatHelp: "\u7B2C\u4E00\u6B21\u8FDB\u5165\u65F6\u663E\u793A\u5E2E\u52A9",
+      ShrinkNonDialogue: "\u7F29\u5C0F\u9664\u5BF9\u8BDD\u5916\u6240\u6709\u4FE1\u606F",
+      WhiteSpace: "\u5728\u6D88\u606F\u4E2D\u4FDD\u6301\u7A7A\u767D",
+      CensoredWordsList: "\u5C4F\u853D\u8BCD\u5217\u8868",
+      CensoredWordsLevel: "\u5C4F\u853D\u65B9\u5F0F",
+      PreserveChat: "\u5728\u623F\u95F4\u4E4B\u95F4\u4FDD\u7559\u804A\u5929\u8BB0\u5F55",
+      OOCAutoClose: "\u81EA\u52A8\u5173\u95EDOOC\u6D88\u606F",
+      DisableReplies: "\u7981\u7528\u56DE\u590D\u529F\u80FD",
+      ShowFriendRequestMessages: "\u663E\u793A\u597D\u53CB\u8BF7\u6C42\u6D88\u606F"
+    },
+    VisualSettings: {
+      ForceFullHeight: "\u4EE5\u6700\u5927\u8EAB\u9AD8\u663E\u793A\u6240\u6709\u89D2\u8272",
+      UseCharacterInPreviews: "\u5728\u9884\u89C8\u4E2D\u4F7F\u7528\u89D2\u8272\u5F62\u8C61",
+      ShowCharactersInWardrobe: "\u8863\u67DC\u4E2D\u663E\u793A\u89D2\u8272\u9884\u89C8",
+      MainHallBackground: "\u4E3B\u5927\u5385\u80CC\u666F",
+      PrivateRoomBackground: "\u79C1\u4EBA\u623F\u95F4\u80CC\u666F"
+    },
+    AudioSettings: {
+      Volume: "\u58F0\u97F3\u97F3\u91CF",
+      MusicVolume: "\u97F3\u4E50\u97F3\u91CF",
+      PlayItem: "\u64AD\u653E\u804A\u5929\u5BA4\u5185\u7684\u7269\u54C1\u58F0\u97F3",
+      PlayItemPlayerOnly: "\u4EC5\u64AD\u653E\u4E0E\u4F60\u6709\u5173\u7684\u7269\u54C1\u58F0\u97F3",
+      Notifications: "\u5141\u8BB8\u597D\u53CB\u79C1\u804A\u540C\u65F6\u53D1\u9001\u901A\u77E5"
+    },
+    GameplaySettings: {
+      SensDepChatLog: "\u611F\u89C9\u5265\u593A\u8BBE\u7F6E",
+      BlindDisableExamine: "\u5931\u660E\u65F6\u65E0\u6CD5\u68C0\u67E5",
+      DisableAutoRemoveLogin: "\u91CD\u65B0\u767B\u5F55\u65F6\u4FDD\u6301\u6240\u6709\u675F\u7F1A",
+      ImmersionLockSetting: "\u88AB\u675F\u7F1A\u65F6\u9501\u5B9A\u672C\u83DC\u5355",
+      EnableSafeword: "\u5141\u8BB8\u4F7F\u7528\u5B89\u5168\u8BCD",
+      DisableAutoMaid: "\u88AB\u675F\u7F1A\u65F6\u5973\u4EC6\u4F1A\u81EA\u52A8\u524D\u6765\u6551\u63F4",
+      OfflineLockedRestrained: "\u88AB\u675F\u7F1A\u65F6\u65E0\u6CD5\u8FDB\u5165\u79C1\u4EBA\u623F\u95F4"
+    },
+    ArousalSettings: {
+      Active: "\u542F\u7528",
+      Visible: "\u91CF\u8868\u53EF\u89C1\u6027",
+      ShowOtherMeter: "\u663E\u793A\u5176\u4ED6\u89D2\u8272\u91CF\u8868",
+      AffectExpression: "\u5F71\u54CD\u4F60\u7684\u9762\u90E8\u8868\u60C5",
+      AffectStutter: "\u8BED\u8A00\u6DF7\u6DC6",
+      VFX: "\u6027\u594B\u91CF\u8868\u5916\u89C2",
+      VFXVibrator: "\u632F\u52A8\u5C4F\u5E55\u8FC7\u6EE4",
+      VFXFilter: "\u6027\u594B\u5C4F\u5E55\u8FC7\u6EE4",
+      Progress: "\u6027\u594B\u8FDB\u5EA6",
+      ProgressTimer: "\u8FDB\u5EA6\u8BA1\u65F6",
+      VibratorLevel: "\u632F\u52A8\u7B49\u7EA7",
+      ChangeTime: "\u53D8\u5316\u65F6\u95F4",
+      Activity: "\u884C\u52A8\u8BBE\u7F6E",
+      Zone: "\u654F\u611F\u533A\u57DF",
+      Fetish: "\u7231\u597D\u8BBE\u7F6E",
+      OrgasmTimer: "\u9AD8\u6F6E\u8BA1\u65F6",
+      OrgasmStage: "\u9AD8\u6F6E\u9636\u6BB5",
+      OrgasmCount: "\u9AD8\u6F6E\u6B21\u6570",
+      DisableAdvancedVibes: "\u7981\u6B62\u9AD8\u7EA7\u632F\u52A8\u6A21\u5F0F",
+      AffectErection: "\u5F71\u54CD\u52C3\u8D77"
+    },
+    ImmersionSettings: {
+      StimulationEvents: "\u88AB\u63D2\u5165\u6216\u88AB\u632F\u52A8\u65F6\u7684\u4E8B\u4EF6",
+      ReturnToChatRoom: "\u91CD\u65B0\u767B\u5F55\u65F6\u56DE\u5230\u804A\u5929\u5BA4",
+      ReturnToChatRoomAdmin: "\u81EA\u52A8\u91CD\u5EFA\u623F\u95F4",
+      ChatRoomMapLeaveOnExit: "\u53EA\u80FD\u5728\u5165\u53E3\u6216\u51FA\u53E3\u9644\u8FD1\u79BB\u5F00\u5730\u56FE",
+      SenseDepMessages: "\u9690\u85CF\u4ED6\u4EBA\u6D88\u606F",
+      ChatRoomMuffle: "\u5931\u660E\u65F6\u9690\u85CF\u804A\u5929\u5BA4\u540D\u548C\u63CF\u8FF0",
+      BlindAdjacent: "\u90E8\u5206\u5931\u660E\u65F6\u9690\u85CF\u4E0D\u4E34\u8FD1\u7684\u89D2\u8272",
+      AllowTints: "\u542F\u7528\u7269\u54C1\u67D3\u8272\u6548\u679C",
+      ShowUngarbledMessages: "\u5982\u679C\u53EF\u7528\uFF0C\u663E\u793A\u672A\u6DF7\u6DC6\u7684\u6D88\u606F\u5185\u5BB9"
+    },
+    RestrictionSettings: {
+      BypassStruggle: "\u65E0\u89C6\u6323\u624E\u5C0F\u6E38\u620F",
+      SlowImmunity: "\u79BB\u5F00\u623F\u95F4\u65F6\u4E0D\u4F1A\u88AB\u51CF\u901F",
+      BypassNPCPunishments: "\u4ECE\u804A\u5929\u5BA4\u53EC\u5524\u5973\u4EC6\u65F6\uFF0C\u65E0\u89C6\u60E9\u7F5A",
+      NoSpeechGarble: "\u88AB\u585E\u4F4F\u5634\u65F6\uFF0C\u4E0D\u6DF7\u6DC6\u5728\u7EBF\u804A\u5929\u548C\u6084\u6084\u8BDD"
+    },
+    OnlineSettings: {
+      AutoBanBlackList: "\u521B\u5EFA\u623F\u95F4\u65F6\u7981\u6B62\u9ED1\u540D\u5355\u6210\u5458\u8FDB\u5165",
+      AutoBanGhostList: "\u521B\u5EFA\u623F\u95F4\u65F6\u7981\u6B62\u65E0\u89C6\u540D\u5355\u6210\u5458\u8FDB\u5165",
+      RespondRemoteModListQueries: "\u56DE\u590D /mods remote \u7684 Mod \u5217\u8868\u67E5\u8BE2",
+      DisableAnimations: "\u7981\u7528\u5176\u4ED6\u89D2\u8272\u7684\u811A\u672C\u5185\u5BB9",
+      SearchFriendsFirst: "\u4EE5\u597D\u53CB\u6570\u91CF\u6392\u5E8F\u804A\u5929\u5BA4",
+      SendStatus: "\u53D1\u9001\u4F60\u7684\u72B6\u6001",
+      ShowStatus: "\u663E\u793A\u72B6\u6001\u6CE1\u6CE1",
+      EnableAfkTimer: "\u95F2\u7F6E5\u5206\u949F\u540E\u663E\u793AAFK\u6C14\u6CE1",
+      ShowRoomCustomization: "\u623F\u95F4\u81EA\u5B9A\u4E49",
+      FriendListAutoRefresh: "\u81EA\u52A8\u5237\u65B0\u597D\u53CB\u5217\u8868",
+      DefaultChatRoomBackground: "\u9ED8\u8BA4\u804A\u5929\u5BA4\u80CC\u666F",
+      LockTimerLimit: "\u9501\u5B9A\u65F6\u9650"
+    },
+    GraphicsSettings: {
+      Font: "\u6E38\u620F\u5B57\u4F53",
+      InvertRoom: "\u5F53\u88AB\u5012\u540A\u8D77\u6765\u65F6\u5782\u76F4\u7FFB\u8F6C\u623F\u95F4",
+      DoBlindFlash: "\u5931\u660E\u540E\u95EA\u5149",
+      AnimationQuality: "\u52A8\u753B\u6548\u679C",
+      StimulationFlash: "\u53D7\u5230\u7279\u5B9A\u6548\u679C\u65F6\u95EA\u70C1\u5C4F\u5E55",
+      SmoothZoom: "\u5E73\u6ED1\u7F29\u653E\u804A\u5929\u5BA4",
+      CenterChatrooms: "\u5C45\u4E2D\u804A\u5929\u5BA4\u5185\u89D2\u8272",
+      AllowBlur: "\u542F\u7528\u7269\u54C1\u6A21\u7CCA\u6548\u679C",
+      ShowFPS: "\u663E\u793A\u5E27\u7387",
+      ShowFullscreenButton: "\u663E\u793A\u5168\u5C4F\u6309\u94AE",
+      MaxFPS: "\u5E27\u7387\u9650\u5236",
+      MaxUnfocusedFPS: "\u5931\u7126\u65F6\u5E27\u7387\u9650\u5236"
+    },
+    NotificationSettings: {
+      Beeps: "\u597D\u53CB\u79C1\u804A",
+      ChatMessage: "\u804A\u5929\u5BA4\u6D88\u606F",
+      ChatJoin: "\u73A9\u5BB6\u8FDB\u5165\u804A\u5929\u5BA4",
+      Disconnect: "\u5931\u53BB\u8FDE\u63A5",
+      Larp: "\u4F53\u611F\u5BF9\u6218\u56DE\u5408",
+      Test: "\u6D4B\u8BD5\u901A\u77E5"
+    },
+    GenderSettings: {
+      HideShopItems: "\u9690\u85CF\u5546\u5E97\u7684\u6027\u522B\u4E13\u5C5E\u7269\u54C1",
+      AutoJoinSearch: "\u81EA\u52A8\u52A0\u5165\u6B64\u7C7B\u578B\u804A\u5929\u5BA4\u533A\u57DF",
+      HideTitles: "\u9690\u85CF\u8BBE\u7F6E\u4E2D\u7684\u8FD9\u4E9B\u6807\u9898"
+    },
+    OnlineSharedSettings: {
+      AllowFullWardrobeAccess: "\u5141\u8BB8\u5176\u4ED6\u73A9\u5BB6\u4FEE\u6539\u4F60\u6240\u6709\u5916\u89C2",
+      BlockBodyCosplay: "\u7981\u6B62\u5176\u4ED6\u73A9\u5BB6\u66F4\u6539Cosplay\u7269\u54C1",
+      AllowPlayerLeashing: "\u88AB\u7275\u5F15\u65F6\u53EF\u4EE5\u88AB\u5E26\u5165\u623F\u95F4",
+      AllowRename: "\u4F60\u7684\u4E3B\u4EBA\u53EF\u4EE5\u66F4\u6539\u6216\u9501\u5B9A\u4F60\u7684\u6635\u79F0",
+      DisablePickingLocksOnSelf: "\u4F60\u8EAB\u4E0A\u7684\u9501\u65E0\u6CD5\u88AB\u5077\u5077\u6253\u5F00",
+      GameVersion: "\u6E38\u620F\u7248\u672C",
+      ItemsAffectExpressions: "\u7269\u54C1\u53EF\u4EE5\u5F71\u54CD\u4F60\u7684\u9762\u90E8\u8868\u60C5",
+      ScriptPermissions: "\u811A\u672C\u6743\u9650",
+      WheelFortune: "\u8F6C\u76D8\u8BBE\u7F6E",
+      LockTimerLimit: "\u9501\u5B9A\u65F6\u9650"
+    },
+    Other: {
+      AllowedInteractions: "\u5141\u8BB8\u4E92\u52A8",
+      ChatSearchSettings: "\u804A\u5929\u5BA4\u641C\u7D22\u8BBE\u7F6E",
+      KeybindingSettings: "\u952E\u4F4D\u914D\u7F6E",
+      PermissionItems: "\u7269\u54C1\u6743\u9650"
+    }
+  });
+  var READONLY_FIELDS = /* @__PURE__ */ new Set([
+    "ArousalSettings.Progress",
+    "ArousalSettings.ProgressTimer",
+    "ArousalSettings.VibratorLevel",
+    "ArousalSettings.ChangeTime",
+    "ArousalSettings.Activity",
+    "ArousalSettings.Zone",
+    "ArousalSettings.Fetish",
+    "ArousalSettings.OrgasmTimer",
+    "ArousalSettings.OrgasmStage",
+    "ArousalSettings.OrgasmCount",
+    "OnlineSharedSettings.GameVersion",
+    "Other.PermissionItems"
+  ]);
+  function settingLabel(setting) {
+    return SETTING_LABELS[setting] || setting;
+  }
+  function fieldLabel(setting, field) {
+    return FIELD_LABELS[setting]?.[field] || field;
+  }
+  function isEditableField(setting, field) {
+    if (!FIELD_LABELS[setting]?.[field]) return false;
+    return !READONLY_FIELDS.has(`${setting}.${field}`);
+  }
+
+  // src/core/list-sync.js
+  var LIST_SYNC_FIELDS = Object.freeze([
+    { key: "WhiteList", label: "\u767D\u540D\u5355" },
+    { key: "BlackList", label: "\u9ED1\u540D\u5355" },
+    { key: "GhostList", label: "\u5C4F\u853D\u540D\u5355" }
+  ]);
+  var LIST_KEYS = new Set(LIST_SYNC_FIELDS.map((item) => item.key));
+  function normalizedIds(value) {
+    if (!Array.isArray(value)) return [];
+    return [...new Set(value.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0))].sort((a, b) => a - b);
+  }
+  function readListSnapshot(win) {
+    const player = win?.Player;
+    if (!player) return null;
+    const snapshot = {};
+    for (const { key } of LIST_SYNC_FIELDS) snapshot[key] = normalizedIds(player[key]);
+    return snapshot;
+  }
+  function diffList(reference, target, field) {
+    if (!LIST_KEYS.has(field)) return { added: [], removed: [] };
+    const left = new Set(normalizedIds(reference?.[field]));
+    const right = new Set(normalizedIds(target?.[field]));
+    return {
+      added: [...left].filter((id) => !right.has(id)).sort((a, b) => a - b),
+      removed: [...right].filter((id) => !left.has(id)).sort((a, b) => a - b)
+    };
+  }
+  function applyListDelta(win, field, adding, ids) {
+    const player = win?.Player;
+    if (!player || !LIST_KEYS.has(field)) return null;
+    if (!Array.isArray(player[field])) player[field] = [];
+    const list = player[field];
+    const self = Number(player.MemberNumber) || 0;
+    const values = normalizedIds(ids).filter((id) => id !== self);
+    if (!values.length) return readListSnapshot(win);
+    let changed = false;
+    if (typeof win.ChatRoomListUpdate === "function") {
+      for (const id of values) {
+        const before = list.length;
+        win.ChatRoomListUpdate(list, adding, id, void 0, false);
+        if (list.length !== before) changed = true;
+      }
+    } else {
+      const set = new Set(list);
+      for (const id of values) {
+        if (adding && !set.has(id)) {
+          set.add(id);
+          changed = true;
+        } else if (!adding && set.has(id)) {
+          set.delete(id);
+          changed = true;
+        }
+      }
+      player[field] = [...set].sort((a, b) => a - b);
+    }
+    if (changed && typeof win.ServerPlayerRelationsSync === "function") {
+      win.ServerPlayerRelationsSync();
+    }
+    return readListSnapshot(win);
+  }
+
   // src/parent/settings-dialog.js
   var SOUND_OPTIONS = [
     { value: "all", label: "\u6240\u6709\u58F0\u97F3" },
@@ -1893,12 +2142,13 @@ ${status}` + (acc.room ? `
     if (!ts) return "\u6682\u65E0\u7F13\u5B58";
     return new Date(ts).toLocaleString();
   }
-  function createSettingsDialog({ settings, onChange, logger, logDialog, getAccounts, quick }) {
+  function createSettingsDialog({ settings, onChange, logger, logDialog, getAccounts, quick, sync }) {
     let overlay;
     let panel;
     let generalPane;
     let broadcastPane;
     let quickPane;
+    let syncPane;
     let tabBar;
     let channelsList;
     let activeTab = "general";
@@ -1908,6 +2158,27 @@ ${status}` + (acc.room ? `
     let quickBody;
     let quickStatus;
     let quickBusy = false;
+    let syncRefKey = null;
+    let syncTargetKey = null;
+    let syncRefSelect;
+    let syncTargetSelect;
+    let syncOpenButton;
+    let syncStatus;
+    let syncOverlay;
+    let syncBody;
+    let syncFooter;
+    let syncOneKey;
+    let syncCurrent = null;
+    const syncListButtons = [];
+    let listSyncOverlay;
+    let listSyncBody;
+    let listSyncTitle;
+    let listSyncField = null;
+    let syncExtensionButton;
+    let extensionConfirmOverlay;
+    let extensionOverlay;
+    let extensionBody;
+    let extensionCurrent = null;
     let autoInput;
     let logEnabledInput;
     let cacheStart;
@@ -1936,14 +2207,14 @@ ${status}` + (acc.room ? `
       button.addEventListener("click", onClick);
       return button;
     }
-    function sync() {
+    function syncForm() {
       autoInput.checked = !!settings.autoReconnect;
       logEnabledInput.checked = settings.log?.enabled !== false;
       for (const { input } of activeRadios) input.checked = input.value === settings.sounds.active;
       for (const { input } of backgroundRadios) input.checked = input.value === settings.sounds.background;
     }
     function emit() {
-      sync();
+      syncForm();
       try {
         onChange(settings);
       } catch (err) {
@@ -2025,7 +2296,7 @@ ${status}` + (acc.room ? `
       return `[${index + 1}-${acc.name || "\u7A7A"}-${acc.room || "\u7A7A"}]`;
     }
     function setTab(tab) {
-      activeTab = tab === "broadcast" || tab === "quick" ? tab : "general";
+      activeTab = tab === "broadcast" || tab === "quick" || tab === "sync" ? tab : "general";
       if (tabBar) {
         for (const button of tabBar.querySelectorAll(".bcma-settings-tab")) {
           const active = button.dataset.tab === activeTab;
@@ -2036,8 +2307,10 @@ ${status}` + (acc.room ? `
       if (generalPane) generalPane.hidden = activeTab !== "general";
       if (broadcastPane) broadcastPane.hidden = activeTab !== "broadcast";
       if (quickPane) quickPane.hidden = activeTab !== "quick";
+      if (syncPane) syncPane.hidden = activeTab !== "sync";
       if (activeTab === "broadcast") renderChannels();
       if (activeTab === "quick") refreshQuick();
+      if (activeTab === "sync") refreshSync();
     }
     function paneKey(value, exclude) {
       const key = Number(value);
@@ -2238,7 +2511,16 @@ ${status}` + (acc.room ? `
         if (activeTab === "broadcast") renderChannels();
       }
       if (quickKey === key) quickKey = null;
+      if (syncRefKey === key) syncRefKey = null;
+      if (syncTargetKey === key) syncTargetKey = null;
+      if (syncRefKey == null || syncTargetKey == null) {
+        if (syncOverlay && !syncOverlay.hidden) closeSyncDialog();
+        if (listSyncOverlay && !listSyncOverlay.hidden) closeListSyncDialog();
+        if (extensionOverlay && !extensionOverlay.hidden) closeExtensionSyncDialog();
+        if (extensionConfirmOverlay && !extensionConfirmOverlay.hidden) closeExtensionConfirm();
+      }
       if (activeTab === "quick") refreshQuick();
+      if (activeTab === "sync") refreshSync();
     }
     function quickLabel(acc, index) {
       return `[${index + 1}-${acc.name || "\u7A7A"}]`;
@@ -2408,6 +2690,510 @@ ${status}` + (acc.room ? `
       quickPane.append(picker, quickStatus, quickBody);
       refreshQuick();
     }
+    function syncLabel(acc, index) {
+      return `[${index + 1}-${acc.name || "\u7A7A"}]`;
+    }
+    function fillSyncSelect(select, selectedKey) {
+      if (!select) return;
+      select.replaceChildren();
+      const empty = document.createElement("option");
+      empty.value = "";
+      empty.textContent = "[\u7A7A]";
+      select.appendChild(empty);
+      accounts().forEach((acc, index) => {
+        const option = document.createElement("option");
+        option.value = String(acc.key);
+        option.textContent = syncLabel(acc, index);
+        select.appendChild(option);
+      });
+      select.value = selectedKey && accounts().some((acc) => acc.key === selectedKey) ? String(selectedKey) : "";
+    }
+    function updateSyncButton() {
+      const disabled = !sync || !syncRefKey || !syncTargetKey || syncRefKey === syncTargetKey;
+      if (syncOpenButton) syncOpenButton.disabled = disabled;
+      for (const button of syncListButtons) button.disabled = disabled;
+      if (syncExtensionButton) syncExtensionButton.disabled = disabled;
+    }
+    function refreshSync() {
+      if (!overlay || overlay.hidden || activeTab !== "sync") return;
+      const list = accounts();
+      if (syncRefKey && !list.some((acc) => acc.key === syncRefKey)) syncRefKey = null;
+      if (syncTargetKey && !list.some((acc) => acc.key === syncTargetKey)) syncTargetKey = null;
+      fillSyncSelect(syncRefSelect, syncRefKey);
+      fillSyncSelect(syncTargetSelect, syncTargetKey);
+      updateSyncButton();
+    }
+    function syncValue(value) {
+      if (value === void 0) return "\u2014";
+      const text = typeof value === "string" ? value : JSON.stringify(value);
+      return text.length > 100 ? `${text.slice(0, 100)}\u2026` : text;
+    }
+    function closeSyncDialog() {
+      if (!syncOverlay) return;
+      syncOverlay.hidden = true;
+      syncCurrent = null;
+    }
+    function renderSyncBody() {
+      if (!syncBody) return;
+      syncBody.replaceChildren();
+      const diffs = syncCurrent?.diffs || [];
+      if (!diffs.length) {
+        const empty = document.createElement("div");
+        empty.className = "bcma-sync-empty";
+        empty.textContent = "\u4E24\u8005\u8BBE\u7F6E\u4E00\u81F4\u3002";
+        syncBody.appendChild(empty);
+        if (syncOneKey) syncOneKey.disabled = true;
+        return;
+      }
+      const editableDiffs = diffs.filter((diff) => isEditableField(diff.setting, diff.field));
+      if (syncOneKey) syncOneKey.disabled = editableDiffs.length === 0;
+      const legend = document.createElement("div");
+      legend.className = "bcma-sync-legend";
+      legend.textContent = "\u7EFF\u8272\uFF1A\u53EF\u76F4\u63A5\u8BBE\u7F6E\uFF1B\u7EA2\u8272\uFF1A\u8FD0\u884C\u72B6\u6001/\u65F6\u95F4\u6233/\u63D2\u4EF6\u5B57\u6BB5\uFF0C\u4E0D\u53C2\u4E0E\u4E00\u952E\u540C\u6B65\uFF0C\u4F46\u4ECD\u53EF\u9010\u9879\u624B\u52A8\u540C\u6B65\u3002";
+      syncBody.appendChild(legend);
+      let currentSetting = "";
+      for (const diff of diffs) {
+        const editable = isEditableField(diff.setting, diff.field);
+        if (diff.setting !== currentSetting) {
+          currentSetting = diff.setting;
+          const title = document.createElement("div");
+          title.className = "bcma-sync-setting-title";
+          title.textContent = settingLabel(diff.setting);
+          title.title = diff.setting;
+          syncBody.appendChild(title);
+        }
+        const row = document.createElement("div");
+        row.className = "bcma-sync-diff";
+        const name = document.createElement("div");
+        name.className = `bcma-sync-field ${editable ? "editable" : "readonly"}`;
+        name.textContent = fieldLabel(diff.setting, diff.field);
+        name.title = `${diff.setting}.${diff.field}${editable ? "" : "\uFF08\u4E0D\u53C2\u4E0E\u4E00\u952E\u540C\u6B65\uFF09"}`;
+        const values = document.createElement("div");
+        values.className = "bcma-sync-values";
+        const reference = document.createElement("span");
+        reference.textContent = `\u53C2\u8003: ${syncValue(diff.reference)}`;
+        const target = document.createElement("span");
+        target.textContent = `\u66F4\u65B0: ${syncValue(diff.target)}`;
+        values.append(reference, target);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "bcma-sync-row-btn";
+        button.textContent = "\u540C\u6B65";
+        button.title = editable ? "\u5C06\u8BE5\u5B57\u6BB5\u540C\u6B65\u4E3A\u53C2\u8003\u503C" : "\u8BE5\u5B57\u6BB5\u4E0D\u53C2\u4E0E\u4E00\u952E\u540C\u6B65\uFF0C\u4ECD\u53EF\u624B\u52A8\u540C\u6B65";
+        button.addEventListener("click", () => {
+          if (!syncCurrent) return;
+          sync.applyField(
+            syncCurrent.referenceKey,
+            syncCurrent.targetKey,
+            diff.setting,
+            diff.field,
+            syncCurrent.reference
+          );
+          syncCurrent = sync.compare(syncCurrent.referenceKey, syncCurrent.targetKey);
+          renderSyncBody();
+        });
+        row.append(name, values, button);
+        syncBody.appendChild(row);
+      }
+    }
+    function openSyncDialog() {
+      if (!sync) {
+        syncStatus.textContent = "\u540C\u6B65\u529F\u80FD\u4E0D\u53EF\u7528\u3002";
+        syncStatus.classList.add("error");
+        return;
+      }
+      if (!syncRefKey || !syncTargetKey) {
+        syncStatus.textContent = "\u8BF7\u5148\u9009\u62E9\u53C2\u8003\u89D2\u8272\u548C\u66F4\u65B0\u89D2\u8272\u3002";
+        syncStatus.classList.add("error");
+        return;
+      }
+      if (syncRefKey === syncTargetKey) {
+        syncStatus.textContent = "\u53C2\u8003\u89D2\u8272\u548C\u66F4\u65B0\u89D2\u8272\u4E0D\u80FD\u76F8\u540C\u3002";
+        syncStatus.classList.add("error");
+        return;
+      }
+      const comparison = sync.compare(syncRefKey, syncTargetKey);
+      if (!comparison) {
+        syncStatus.textContent = "\u6240\u9009\u89D2\u8272\u5C1A\u672A\u767B\u5F55\u6216\u6570\u636E\u4E0D\u53EF\u7528\u3002";
+        syncStatus.classList.add("error");
+        return;
+      }
+      syncStatus.textContent = "";
+      syncStatus.classList.remove("error");
+      syncCurrent = comparison;
+      if (!syncOverlay) {
+        syncOverlay = document.createElement("div");
+        syncOverlay.id = "bcma-sync-overlay";
+        syncOverlay.hidden = true;
+        const syncPanel = document.createElement("section");
+        syncPanel.id = "bcma-sync-panel";
+        syncPanel.setAttribute("role", "dialog");
+        syncPanel.setAttribute("aria-modal", "true");
+        syncPanel.setAttribute("aria-label", "\u8BBE\u7F6E\u540C\u6B65");
+        const header = document.createElement("div");
+        header.className = "bcma-sync-header";
+        const title = document.createElement("h2");
+        title.className = "bcma-sync-title";
+        title.textContent = "[\u8BBE\u7F6E\u540C\u6B65]";
+        header.appendChild(title);
+        syncBody = document.createElement("div");
+        syncBody.className = "bcma-sync-body";
+        const footer = document.createElement("div");
+        footer.className = "bcma-sync-footer";
+        syncOneKey = document.createElement("button");
+        syncOneKey.type = "button";
+        syncOneKey.className = "bcma-sync-action primary green";
+        syncOneKey.textContent = "\u4E00\u952E\u540C\u6B65";
+        syncOneKey.addEventListener("click", () => {
+          if (!syncCurrent) return;
+          sync.applyAll(
+            syncCurrent.referenceKey,
+            syncCurrent.targetKey,
+            syncCurrent.reference,
+            true
+          );
+          syncCurrent = sync.compare(syncCurrent.referenceKey, syncCurrent.targetKey);
+          renderSyncBody();
+        });
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "bcma-sync-action";
+        close.textContent = "\u5173\u95ED";
+        close.addEventListener("click", closeSyncDialog);
+        footer.append(syncOneKey, close);
+        syncPanel.append(header, syncBody, footer);
+        syncOverlay.appendChild(syncPanel);
+        syncOverlay.addEventListener("click", (event) => {
+          if (event.target === syncOverlay) closeSyncDialog();
+        });
+        document.body.appendChild(syncOverlay);
+        syncFooter = footer;
+      }
+      renderSyncBody();
+      syncOverlay.hidden = false;
+    }
+    function closeListSyncDialog() {
+      if (!listSyncOverlay) return;
+      listSyncOverlay.hidden = true;
+      listSyncField = null;
+    }
+    function renderListSyncBody() {
+      if (!listSyncBody || !listSyncField) return;
+      const field = LIST_SYNC_FIELDS.find((item) => item.key === listSyncField);
+      const diff = sync.listDiff(syncRefKey, syncTargetKey, listSyncField);
+      listSyncBody.replaceChildren();
+      if (!diff) {
+        const error = document.createElement("div");
+        error.className = "bcma-sync-empty";
+        error.textContent = "\u6240\u9009\u89D2\u8272\u5C1A\u672A\u767B\u5F55\u6216\u540D\u5355\u6570\u636E\u4E0D\u53EF\u7528\u3002";
+        listSyncBody.appendChild(error);
+        return;
+      }
+      if (!diff.added.length && !diff.removed.length) {
+        const empty = document.createElement("div");
+        empty.className = "bcma-sync-empty";
+        empty.textContent = `${field?.label || listSyncField}\u6CA1\u6709\u5DEE\u5F02\u3002`;
+        listSyncBody.appendChild(empty);
+        return;
+      }
+      const addSection = (label, className, ids, adding) => {
+        const section = document.createElement("section");
+        section.className = "bcma-list-section";
+        const title = document.createElement("h3");
+        title.className = `bcma-list-title ${className}`;
+        title.textContent = `${label}\uFF08${ids.length}\uFF09`;
+        section.appendChild(title);
+        if (ids.length) {
+          const list = document.createElement("div");
+          list.className = `bcma-list-ids ${className}`;
+          for (const id of ids) {
+            const item = document.createElement("span");
+            item.textContent = String(id);
+            list.appendChild(item);
+          }
+          section.appendChild(list);
+        }
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `bcma-list-sync-btn ${className}`;
+        button.textContent = adding ? "\u540C\u6B65\u65B0\u589E" : "\u540C\u6B65\u5220\u9664";
+        button.disabled = ids.length === 0;
+        button.addEventListener("click", () => {
+          sync.applyList(syncRefKey, syncTargetKey, listSyncField, adding);
+          renderListSyncBody();
+        });
+        section.appendChild(button);
+        listSyncBody.appendChild(section);
+      };
+      addSection("\u65B0\u589E", "added", diff.added, true);
+      addSection("\u5220\u9664", "removed", diff.removed, false);
+    }
+    function openListSyncDialog(fieldKey) {
+      if (!sync) {
+        syncStatus.textContent = "\u540C\u6B65\u529F\u80FD\u4E0D\u53EF\u7528\u3002";
+        syncStatus.classList.add("error");
+        return;
+      }
+      if (!syncRefKey || !syncTargetKey || syncRefKey === syncTargetKey) {
+        syncStatus.textContent = "\u8BF7\u5148\u9009\u62E9\u4E0D\u540C\u7684\u53C2\u8003\u89D2\u8272\u548C\u66F4\u65B0\u89D2\u8272\u3002";
+        syncStatus.classList.add("error");
+        return;
+      }
+      const field = LIST_SYNC_FIELDS.find((item) => item.key === fieldKey);
+      if (!field) return;
+      listSyncField = fieldKey;
+      if (!listSyncOverlay) {
+        listSyncOverlay = document.createElement("div");
+        listSyncOverlay.id = "bcma-list-sync-overlay";
+        listSyncOverlay.hidden = true;
+        const listPanel = document.createElement("section");
+        listPanel.id = "bcma-list-sync-panel";
+        listPanel.setAttribute("role", "dialog");
+        listPanel.setAttribute("aria-modal", "true");
+        listPanel.setAttribute("aria-label", "\u540D\u5355\u540C\u6B65");
+        const header = document.createElement("div");
+        header.className = "bcma-sync-header";
+        listSyncTitle = document.createElement("h2");
+        listSyncTitle.className = "bcma-sync-title";
+        header.appendChild(listSyncTitle);
+        listSyncBody = document.createElement("div");
+        listSyncBody.className = "bcma-sync-body bcma-list-body";
+        const footer = document.createElement("div");
+        footer.className = "bcma-sync-footer";
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "bcma-sync-action";
+        close.textContent = "\u5173\u95ED";
+        close.addEventListener("click", closeListSyncDialog);
+        footer.appendChild(close);
+        listPanel.append(header, listSyncBody, footer);
+        listSyncOverlay.appendChild(listPanel);
+        listSyncOverlay.addEventListener("click", (event) => {
+          if (event.target === listSyncOverlay) closeListSyncDialog();
+        });
+        document.body.appendChild(listSyncOverlay);
+      }
+      listSyncTitle.textContent = `${field.label}\u540C\u6B65`;
+      renderListSyncBody();
+      listSyncOverlay.hidden = false;
+    }
+    function closeExtensionConfirm() {
+      if (extensionConfirmOverlay) extensionConfirmOverlay.hidden = true;
+    }
+    function closeExtensionSyncDialog() {
+      if (extensionOverlay) extensionOverlay.hidden = true;
+      extensionCurrent = null;
+    }
+    function renderExtensionBody() {
+      if (!extensionBody || !syncRefKey || !syncTargetKey) return;
+      const diffs = sync.extensionDiff(syncRefKey, syncTargetKey);
+      extensionBody.replaceChildren();
+      const warning = document.createElement("div");
+      warning.className = "bcma-extension-warning";
+      warning.textContent = "\u70B9\u51FB[\u540C\u6B65]\u5C06\u4F1A\u8986\u76D6\u66F4\u65B0\u89D2\u8272\u5BF9\u5E94\u6269\u5C55\u7684\u6240\u6709\u6570\u636E\uFF0C\u8BF7\u8C28\u614E\u64CD\u4F5C";
+      extensionBody.appendChild(warning);
+      if (!diffs) {
+        const error = document.createElement("div");
+        error.className = "bcma-sync-empty";
+        error.textContent = "\u6240\u9009\u89D2\u8272\u5C1A\u672A\u767B\u5F55\u6216\u6269\u5C55\u8BBE\u7F6E\u4E0D\u53EF\u7528\u3002";
+        extensionBody.appendChild(error);
+        return;
+      }
+      if (!diffs.length) {
+        const empty = document.createElement("div");
+        empty.className = "bcma-sync-empty";
+        empty.textContent = "\u4E24\u8005\u6269\u5C55\u8BBE\u7F6E\u4E00\u81F4\u3002";
+        extensionBody.appendChild(empty);
+        return;
+      }
+      for (const diff of diffs) {
+        const row = document.createElement("div");
+        row.className = "bcma-sync-diff";
+        const name = document.createElement("div");
+        name.className = "bcma-sync-field readonly";
+        name.textContent = diff.field;
+        name.title = `ExtensionSettings.${diff.field}`;
+        const values = document.createElement("div");
+        values.className = "bcma-sync-values";
+        const reference = document.createElement("span");
+        reference.textContent = `\u53C2\u8003: ${syncValue(diff.reference)}`;
+        const target = document.createElement("span");
+        target.textContent = `\u66F4\u65B0: ${syncValue(diff.target)}`;
+        values.append(reference, target);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "bcma-sync-row-btn";
+        button.textContent = "\u540C\u6B65";
+        button.title = "\u8986\u76D6\u8BE5\u6269\u5C55\u4E00\u7EA7\u5B57\u6BB5\u7684\u5168\u90E8\u6570\u636E";
+        button.addEventListener("click", () => {
+          if (!extensionCurrent) return;
+          sync.applyExtension(
+            extensionCurrent.referenceKey,
+            extensionCurrent.targetKey,
+            diff.field,
+            extensionCurrent.reference
+          );
+          renderExtensionBody();
+        });
+        row.append(name, values, button);
+        extensionBody.appendChild(row);
+      }
+    }
+    function openExtensionSyncDialog() {
+      extensionCurrent = {
+        referenceKey: syncRefKey,
+        targetKey: syncTargetKey,
+        reference: sync.extensionSnapshot(syncRefKey)
+      };
+      if (!extensionOverlay) {
+        extensionOverlay = document.createElement("div");
+        extensionOverlay.id = "bcma-extension-sync-overlay";
+        extensionOverlay.hidden = true;
+        const panel2 = document.createElement("section");
+        panel2.id = "bcma-extension-sync-panel";
+        panel2.setAttribute("role", "dialog");
+        panel2.setAttribute("aria-modal", "true");
+        panel2.setAttribute("aria-label", "\u6269\u5C55\u8BBE\u7F6E\u540C\u6B65");
+        const header = document.createElement("div");
+        header.className = "bcma-sync-header";
+        const title = document.createElement("h2");
+        title.className = "bcma-sync-title";
+        title.textContent = "[\u6269\u5C55\u8BBE\u7F6E\u540C\u6B65]";
+        header.appendChild(title);
+        extensionBody = document.createElement("div");
+        extensionBody.className = "bcma-sync-body";
+        const footer = document.createElement("div");
+        footer.className = "bcma-sync-footer";
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "bcma-sync-action";
+        close.textContent = "\u5173\u95ED";
+        close.addEventListener("click", closeExtensionSyncDialog);
+        footer.appendChild(close);
+        panel2.append(header, extensionBody, footer);
+        extensionOverlay.appendChild(panel2);
+        extensionOverlay.addEventListener("click", (event) => {
+          if (event.target === extensionOverlay) closeExtensionSyncDialog();
+        });
+        document.body.appendChild(extensionOverlay);
+      }
+      renderExtensionBody();
+      extensionOverlay.hidden = false;
+    }
+    function openExtensionConfirm() {
+      if (!sync) {
+        syncStatus.textContent = "\u540C\u6B65\u529F\u80FD\u4E0D\u53EF\u7528\u3002";
+        syncStatus.classList.add("error");
+        return;
+      }
+      if (!syncRefKey || !syncTargetKey || syncRefKey === syncTargetKey) {
+        syncStatus.textContent = "\u8BF7\u5148\u9009\u62E9\u4E0D\u540C\u7684\u53C2\u8003\u89D2\u8272\u548C\u66F4\u65B0\u89D2\u8272\u3002";
+        syncStatus.classList.add("error");
+        return;
+      }
+      if (!extensionConfirmOverlay) {
+        extensionConfirmOverlay = document.createElement("div");
+        extensionConfirmOverlay.id = "bcma-extension-confirm-overlay";
+        extensionConfirmOverlay.hidden = true;
+        const panel2 = document.createElement("section");
+        panel2.id = "bcma-extension-confirm-panel";
+        panel2.setAttribute("role", "dialog");
+        panel2.setAttribute("aria-modal", "true");
+        panel2.setAttribute("aria-label", "\u5371\u9669\u64CD\u4F5C\u786E\u8BA4");
+        const text = document.createElement("p");
+        text.className = "bcma-extension-confirm-text";
+        text.textContent = "\u8FD9\u662F\u4E00\u9879\u5371\u9669\u7684\u529F\u80FD\uFF0C\u8BF7\u786E\u8BA4\u4F60\u5BF9\u4F60\u6240\u4F7F\u7528\u7684\u7B2C\u4E09\u65B9\u6269\u5C55\u6709\u5145\u5206\u4E86\u89E3\u540E\u518D\u4F7F\u7528\uFF0C\u4E0D\u5F53\u7684\u64CD\u4F5C\u53EF\u80FD\u7834\u574F\u60A8\u7684\u6E38\u620F\u6570\u636E";
+        const footer = document.createElement("div");
+        footer.className = "bcma-sync-footer";
+        const confirm = document.createElement("button");
+        confirm.type = "button";
+        confirm.className = "bcma-sync-action danger";
+        confirm.textContent = "\u786E\u8BA4";
+        confirm.addEventListener("click", () => {
+          closeExtensionConfirm();
+          openExtensionSyncDialog();
+        });
+        const exit = document.createElement("button");
+        exit.type = "button";
+        exit.className = "bcma-sync-action";
+        exit.textContent = "\u9000\u51FA";
+        exit.addEventListener("click", closeExtensionConfirm);
+        footer.append(confirm, exit);
+        panel2.append(text, footer);
+        extensionConfirmOverlay.appendChild(panel2);
+        extensionConfirmOverlay.addEventListener("click", (event) => {
+          if (event.target === extensionConfirmOverlay) closeExtensionConfirm();
+        });
+        document.body.appendChild(extensionConfirmOverlay);
+      }
+      extensionConfirmOverlay.hidden = false;
+    }
+    function buildSyncPane() {
+      syncPane.replaceChildren();
+      const reference = document.createElement("label");
+      reference.className = "bcma-sync-picker";
+      reference.appendChild(document.createTextNode("\u53C2\u8003\u89D2\u8272 "));
+      syncRefSelect = document.createElement("select");
+      syncRefSelect.className = "bcma-sync-select";
+      syncRefSelect.addEventListener("change", () => {
+        syncRefKey = Number(syncRefSelect.value) || null;
+        updateSyncButton();
+        if (listSyncOverlay && !listSyncOverlay.hidden) closeListSyncDialog();
+        if (extensionOverlay && !extensionOverlay.hidden) closeExtensionSyncDialog();
+        if (extensionConfirmOverlay && !extensionConfirmOverlay.hidden) closeExtensionConfirm();
+      });
+      reference.appendChild(syncRefSelect);
+      const update = document.createElement("label");
+      update.className = "bcma-sync-picker";
+      update.appendChild(document.createTextNode("\u66F4\u65B0\u89D2\u8272 "));
+      syncTargetSelect = document.createElement("select");
+      syncTargetSelect.className = "bcma-sync-select";
+      syncTargetSelect.addEventListener("change", () => {
+        syncTargetKey = Number(syncTargetSelect.value) || null;
+        updateSyncButton();
+        if (listSyncOverlay && !listSyncOverlay.hidden) closeListSyncDialog();
+        if (extensionOverlay && !extensionOverlay.hidden) closeExtensionSyncDialog();
+        if (extensionConfirmOverlay && !extensionConfirmOverlay.hidden) closeExtensionConfirm();
+      });
+      update.appendChild(syncTargetSelect);
+      syncOpenButton = document.createElement("button");
+      syncOpenButton.type = "button";
+      syncOpenButton.className = "bcma-sync-open";
+      syncOpenButton.textContent = "\u8BBE\u7F6E\u540C\u6B65";
+      syncOpenButton.addEventListener("click", openSyncDialog);
+      const listActions = document.createElement("div");
+      listActions.className = "bcma-sync-lists";
+      syncListButtons.length = 0;
+      for (const field of LIST_SYNC_FIELDS) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "bcma-sync-list-open";
+        button.textContent = `${field.label}\u540C\u6B65`;
+        button.addEventListener("click", () => openListSyncDialog(field.key));
+        syncListButtons.push(button);
+        listActions.appendChild(button);
+      }
+      syncExtensionButton = document.createElement("button");
+      syncExtensionButton.type = "button";
+      syncExtensionButton.className = "bcma-sync-extension-open";
+      syncExtensionButton.textContent = "\u6269\u5C55\u8BBE\u7F6E\u540C\u6B65";
+      syncExtensionButton.addEventListener("click", openExtensionConfirm);
+      syncStatus = document.createElement("div");
+      syncStatus.className = "bcma-sync-status";
+      const note = document.createElement("div");
+      note.className = "bcma-sync-note";
+      note.textContent = "\u8BE5\u529F\u80FD\u4F1A\u8986\u76D6[\u66F4\u65B0\u89D2\u8272]\u7684\u76F8\u5173\u8BBE\u7F6E\uFF0C\u8BF7\u8C28\u614E\u64CD\u4F5C\u3002";
+      syncPane.append(
+        reference,
+        update,
+        syncOpenButton,
+        listActions,
+        syncExtensionButton,
+        syncStatus,
+        note
+      );
+      refreshSync();
+    }
     function mount() {
       overlay = document.createElement("div");
       overlay.id = "bcma-settings-overlay";
@@ -2434,7 +3220,7 @@ ${status}` + (acc.room ? `
       tabBar = document.createElement("div");
       tabBar.className = "bcma-settings-tabs";
       tabBar.setAttribute("role", "tablist");
-      for (const [tab, label] of [["general", "[\u5E38\u89C4]"], ["broadcast", "[\u5E7F\u64AD]"], ["quick", "[\u5FEB\u6377]"]]) {
+      for (const [tab, label] of [["general", "[\u5E38\u89C4]"], ["broadcast", "[\u5E7F\u64AD]"], ["quick", "[\u5FEB\u6377]"], ["sync", "[\u540C\u6B65]"]]) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "bcma-settings-tab";
@@ -2454,7 +3240,10 @@ ${status}` + (acc.room ? `
       quickPane = document.createElement("div");
       quickPane.className = "bcma-settings-page bcma-quick-pane";
       quickPane.hidden = true;
-      panel.append(generalPane, broadcastPane, quickPane);
+      syncPane = document.createElement("div");
+      syncPane.className = "bcma-settings-page bcma-sync-pane";
+      syncPane.hidden = true;
+      panel.append(generalPane, broadcastPane, quickPane, syncPane);
       const autoLabel = document.createElement("label");
       autoLabel.className = "bcma-settings-check";
       autoInput = document.createElement("input");
@@ -2565,6 +3354,7 @@ ${status}` + (acc.room ? `
       generalPane.appendChild(actions);
       buildBroadcastPane();
       buildQuickPane();
+      buildSyncPane();
       setTab("general");
       overlay.appendChild(panel);
       overlay.addEventListener("click", (event) => {
@@ -2572,12 +3362,12 @@ ${status}` + (acc.room ? `
       });
       document.body.appendChild(overlay);
       setupDrag(header);
-      sync();
+      syncForm();
     }
     function openDialog() {
       if (!overlay) return;
       setTab("general");
-      sync();
+      syncForm();
       overlay.hidden = false;
       restorePosition();
       refreshCacheInfo();
@@ -2585,6 +3375,10 @@ ${status}` + (acc.room ? `
     function closeDialog() {
       if (!overlay) return;
       overlay.hidden = true;
+      if (syncOverlay && !syncOverlay.hidden) closeSyncDialog();
+      if (listSyncOverlay && !listSyncOverlay.hidden) closeListSyncDialog();
+      if (extensionOverlay && !extensionOverlay.hidden) closeExtensionSyncDialog();
+      if (extensionConfirmOverlay && !extensionConfirmOverlay.hidden) closeExtensionConfirm();
     }
     return {
       mount,
@@ -2593,6 +3387,7 @@ ${status}` + (acc.room ? `
       refresh: () => {
         refreshBroadcast();
         refreshQuick();
+        refreshSync();
       },
       pruneAccount
     };
@@ -3799,6 +4594,282 @@ render();
     return { getState, action };
   }
 
+  // src/core/settings-sync.js
+  var SYNC_SETTING_KEYS = Object.freeze([
+    "ChatSettings",
+    "VisualSettings",
+    "AudioSettings",
+    "GameplaySettings",
+    "ArousalSettings",
+    "ImmersionSettings",
+    "RestrictionSettings",
+    "OnlineSettings",
+    "GraphicsSettings",
+    "NotificationSettings",
+    "GenderSettings",
+    "OnlineSharedSettings"
+  ]);
+  var OTHER_SETTING = "Other";
+  var OTHER_FIELDS = Object.freeze([
+    "AllowedInteractions",
+    "ChatSearchSettings",
+    "KeybindingSettings",
+    "PermissionItems"
+  ]);
+  var SYNC_SECTIONS = [...SYNC_SETTING_KEYS, OTHER_SETTING];
+  function clone(value) {
+    if (value === void 0) return void 0;
+    try {
+      return JSON.parse(JSON.stringify(value));
+    } catch {
+      return value;
+    }
+  }
+  function objectOf(value) {
+    return value && typeof value === "object" ? value : {};
+  }
+  function readSettingsSnapshot(win) {
+    const player = win?.Player;
+    if (!player) return null;
+    const snapshot = {};
+    for (const key of SYNC_SETTING_KEYS) {
+      snapshot[key] = clone(player[key]);
+    }
+    const other = {};
+    for (const field of OTHER_FIELDS) other[field] = clone(player[field]);
+    snapshot[OTHER_SETTING] = other;
+    return snapshot;
+  }
+  function diffSettings(reference, target) {
+    if (!reference || !target) return [];
+    const diffs = [];
+    for (const setting of SYNC_SECTIONS) {
+      const left = objectOf(reference[setting]);
+      const right = objectOf(target[setting]);
+      const fields = [.../* @__PURE__ */ new Set([...Object.keys(left), ...Object.keys(right)])].sort();
+      for (const field of fields) {
+        if (JSON.stringify(left[field]) === JSON.stringify(right[field])) continue;
+        diffs.push({
+          setting,
+          field,
+          reference: clone(left[field]),
+          target: clone(right[field])
+        });
+      }
+    }
+    return diffs;
+  }
+  function syncSetting(win, setting) {
+    if (!win?.Player) return;
+    if (typeof win.ServerAccountUpdate?.QueueData === "function") {
+      win.ServerAccountUpdate.QueueData({ [setting]: win.Player[setting] });
+    } else if (typeof win.ServerPlayerSync === "function") {
+      win.ServerPlayerSync();
+    }
+  }
+  function syncOtherField(win, field) {
+    if (!win?.Player) return;
+    if (field === "PermissionItems") {
+      if (typeof win.ServerAccountUpdate?.QueueData === "function" && typeof win.ServerPackItemPermissions === "function") {
+        win.ServerAccountUpdate.QueueData(win.ServerPackItemPermissions(win.Player.PermissionItems));
+        return;
+      }
+    }
+    if (typeof win.ServerAccountUpdate?.QueueData === "function") {
+      win.ServerAccountUpdate.QueueData({ [field]: win.Player[field] });
+    } else if (typeof win.ServerPlayerSync === "function") {
+      win.ServerPlayerSync();
+    }
+  }
+  function applySettingsField(win, reference, setting, field) {
+    if (!win?.Player || typeof field !== "string") return false;
+    if (setting === OTHER_SETTING) {
+      if (!OTHER_FIELDS.includes(field)) return false;
+      const source2 = objectOf(reference?.[OTHER_SETTING]);
+      if (source2[field] === void 0) delete win.Player[field];
+      else win.Player[field] = clone(source2[field]);
+      syncOtherField(win, field);
+      return true;
+    }
+    if (!SYNC_SETTING_KEYS.includes(setting)) return false;
+    const source = objectOf(reference?.[setting]);
+    const player = win.Player;
+    const target = objectOf(player[setting]);
+    if (source[field] === void 0) delete target[field];
+    else target[field] = clone(source[field]);
+    player[setting] = target;
+    syncSetting(win, setting);
+    return true;
+  }
+  function applyAllSettings(win, reference, editableOnly = false) {
+    if (!win?.Player || !reference) return 0;
+    const target = readSettingsSnapshot(win);
+    const diffs = diffSettings(reference, target).filter((diff) => !editableOnly || isEditableField(diff.setting, diff.field));
+    const bySetting = /* @__PURE__ */ new Map();
+    for (const diff of diffs) {
+      if (!bySetting.has(diff.setting)) bySetting.set(diff.setting, /* @__PURE__ */ new Set());
+      bySetting.get(diff.setting).add(diff.field);
+    }
+    for (const [setting, fields] of bySetting) {
+      if (setting === OTHER_SETTING) {
+        const source2 = objectOf(reference[OTHER_SETTING]);
+        for (const field of fields) {
+          if (source2[field] === void 0) delete win.Player[field];
+          else win.Player[field] = clone(source2[field]);
+        }
+        for (const field of fields) syncOtherField(win, field);
+        continue;
+      }
+      const source = objectOf(reference[setting]);
+      const player = win.Player;
+      const targetSetting = objectOf(player[setting]);
+      for (const field of fields) {
+        if (source[field] === void 0) delete targetSetting[field];
+        else targetSetting[field] = clone(source[field]);
+      }
+      player[setting] = targetSetting;
+      syncSetting(win, setting);
+    }
+    return diffs.length;
+  }
+
+  // src/core/extension-sync.js
+  function clone2(value) {
+    if (value === void 0) return void 0;
+    try {
+      return JSON.parse(JSON.stringify(value));
+    } catch {
+      return value;
+    }
+  }
+  function readExtensionSnapshot(win) {
+    const settings = win?.Player?.ExtensionSettings;
+    if (!settings || typeof settings !== "object") return {};
+    return clone2(settings);
+  }
+  function diffExtensions(reference, target) {
+    const left = reference && typeof reference === "object" ? reference : {};
+    const right = target && typeof target === "object" ? target : {};
+    const fields = [.../* @__PURE__ */ new Set([...Object.keys(left), ...Object.keys(right)])].sort();
+    const diffs = [];
+    for (const field of fields) {
+      if (JSON.stringify(left[field]) === JSON.stringify(right[field])) continue;
+      diffs.push({
+        setting: "ExtensionSettings",
+        field,
+        reference: clone2(left[field]),
+        target: clone2(right[field])
+      });
+    }
+    return diffs;
+  }
+  function applyExtensionField(win, reference, field) {
+    const player = win?.Player;
+    if (!player || typeof field !== "string") return false;
+    if (!player.ExtensionSettings || typeof player.ExtensionSettings !== "object") {
+      player.ExtensionSettings = {};
+    }
+    const source = reference && typeof reference === "object" ? reference : {};
+    const removing = source[field] === void 0;
+    player.ExtensionSettings[field] = removing ? null : clone2(source[field]);
+    try {
+      if (typeof win.ServerPlayerExtensionSettingsSync === "function") {
+        win.ServerPlayerExtensionSettingsSync(field);
+      } else if (typeof win.ServerAccountUpdate?.QueueData === "function") {
+        win.ServerAccountUpdate.QueueData({ ExtensionSettings: player.ExtensionSettings });
+      } else if (typeof win.ServerPlayerSync === "function") {
+        win.ServerPlayerSync();
+      }
+    } finally {
+      if (removing) delete player.ExtensionSettings[field];
+    }
+    return true;
+  }
+
+  // src/parent/sync-controller.js
+  function createSyncController({ state }) {
+    function windowFor(key) {
+      const account = state.accounts.find((acc) => acc.key === Number(key));
+      if (!account) return null;
+      return account.top ? window : account.frame?.contentWindow || null;
+    }
+    function snapshot(key) {
+      return readSettingsSnapshot(windowFor(key));
+    }
+    function compare(referenceKey, targetKey) {
+      const referenceWin = windowFor(referenceKey);
+      const targetWin = windowFor(targetKey);
+      const reference = readSettingsSnapshot(referenceWin);
+      const target = readSettingsSnapshot(targetWin);
+      if (!reference || !target) return null;
+      return {
+        referenceKey: Number(referenceKey),
+        targetKey: Number(targetKey),
+        reference,
+        target,
+        diffs: diffSettings(reference, target)
+      };
+    }
+    function applyField(referenceKey, targetKey, setting, field, referenceSnapshot) {
+      const reference = referenceSnapshot || snapshot(referenceKey);
+      const targetWin = windowFor(targetKey);
+      if (!reference || !targetWin) return false;
+      return applySettingsField(targetWin, reference, setting, field);
+    }
+    function applyAll(referenceKey, targetKey, referenceSnapshot, editableOnly = false) {
+      const reference = referenceSnapshot || snapshot(referenceKey);
+      const targetWin = windowFor(targetKey);
+      if (!reference || !targetWin) return 0;
+      return applyAllSettings(targetWin, reference, editableOnly);
+    }
+    function listSnapshot(key) {
+      return readListSnapshot(windowFor(key));
+    }
+    function listDiff(referenceKey, targetKey, field) {
+      const reference = listSnapshot(referenceKey);
+      const target = listSnapshot(targetKey);
+      if (!reference || !target) return null;
+      return diffList(reference, target, field);
+    }
+    function applyList(referenceKey, targetKey, field, adding) {
+      const reference = listSnapshot(referenceKey);
+      const targetWin = windowFor(targetKey);
+      const target = listSnapshot(targetKey);
+      if (!reference || !target || !targetWin) return null;
+      const diff = diffList(reference, target, field);
+      const ids = adding ? diff.added : diff.removed;
+      if (!ids.length) return target;
+      return applyListDelta(targetWin, field, adding, ids);
+    }
+    function extensionSnapshot(key) {
+      return readExtensionSnapshot(windowFor(key));
+    }
+    function extensionDiff(referenceKey, targetKey) {
+      const reference = extensionSnapshot(referenceKey);
+      const target = extensionSnapshot(targetKey);
+      if (!reference || !target) return null;
+      return diffExtensions(reference, target);
+    }
+    function applyExtension(referenceKey, targetKey, field, referenceSnapshot) {
+      const reference = referenceSnapshot || extensionSnapshot(referenceKey);
+      const targetWin = windowFor(targetKey);
+      if (!reference || !targetWin) return false;
+      return applyExtensionField(targetWin, reference, field);
+    }
+    return {
+      snapshot,
+      compare,
+      applyField,
+      applyAll,
+      listSnapshot,
+      listDiff,
+      applyList,
+      extensionSnapshot,
+      extensionDiff,
+      applyExtension
+    };
+  }
+
   // src/parent/index.js
   function initParent() {
     installBroadcastDebug();
@@ -3847,13 +4918,15 @@ render();
       configureAllAccounts();
     }
     const quickController = createQuickController({ state });
+    const syncController = createSyncController({ state });
     settingsDialog = createSettingsDialog({
       settings,
       onChange: applySettings,
       logger,
       logDialog,
       getAccounts: () => state.accounts,
-      quick: quickController
+      quick: quickController,
+      sync: syncController
     });
     const toolbar = createToolbar({
       state,

@@ -1,3 +1,6 @@
+import { fieldLabel, isEditableField, settingLabel } from "../core/settings-sync-i18n.js";
+import { LIST_SYNC_FIELDS } from "../core/list-sync.js";
+
 const SOUND_OPTIONS = [
 	{ value: "all", label: "所有声音" },
 	{ value: "notification", label: "仅提示音" },
@@ -18,12 +21,13 @@ function formatTime(ts) {
 	return new Date(ts).toLocaleString();
 }
 
-export function createSettingsDialog({ settings, onChange, logger, logDialog, getAccounts, quick }) {
+export function createSettingsDialog({ settings, onChange, logger, logDialog, getAccounts, quick, sync }) {
 	let overlay;
 	let panel;
 	let generalPane;
 	let broadcastPane;
 	let quickPane;
+	let syncPane;
 	let tabBar;
 	let channelsList;
 	let activeTab = "general";
@@ -33,6 +37,27 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 	let quickBody;
 	let quickStatus;
 	let quickBusy = false;
+	let syncRefKey = null;
+	let syncTargetKey = null;
+	let syncRefSelect;
+	let syncTargetSelect;
+	let syncOpenButton;
+	let syncStatus;
+	let syncOverlay;
+	let syncBody;
+	let syncFooter;
+	let syncOneKey;
+	let syncCurrent = null;
+	const syncListButtons = [];
+	let listSyncOverlay;
+	let listSyncBody;
+	let listSyncTitle;
+	let listSyncField = null;
+	let syncExtensionButton;
+	let extensionConfirmOverlay;
+	let extensionOverlay;
+	let extensionBody;
+	let extensionCurrent = null;
 	let autoInput;
 	let logEnabledInput;
 	let cacheStart;
@@ -64,7 +89,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		return button;
 	}
 
-	function sync() {
+	function syncForm() {
 		autoInput.checked = !!settings.autoReconnect;
 		logEnabledInput.checked = settings.log?.enabled !== false;
 		for (const { input } of activeRadios) input.checked = input.value === settings.sounds.active;
@@ -72,7 +97,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 	}
 
 	function emit() {
-		sync();
+		syncForm();
 		try {
 			onChange(settings);
 		} catch (err) {
@@ -167,7 +192,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 	}
 
 	function setTab(tab) {
-		activeTab = tab === "broadcast" || tab === "quick" ? tab : "general";
+		activeTab = tab === "broadcast" || tab === "quick" || tab === "sync" ? tab : "general";
 		if (tabBar) {
 			for (const button of tabBar.querySelectorAll(".bcma-settings-tab")) {
 				const active = button.dataset.tab === activeTab;
@@ -178,8 +203,10 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		if (generalPane) generalPane.hidden = activeTab !== "general";
 		if (broadcastPane) broadcastPane.hidden = activeTab !== "broadcast";
 		if (quickPane) quickPane.hidden = activeTab !== "quick";
+		if (syncPane) syncPane.hidden = activeTab !== "sync";
 		if (activeTab === "broadcast") renderChannels();
 		if (activeTab === "quick") refreshQuick();
+		if (activeTab === "sync") refreshSync();
 	}
 
 	function paneKey(value, exclude) {
@@ -416,7 +443,16 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 			if (activeTab === "broadcast") renderChannels();
 		}
 		if (quickKey === key) quickKey = null;
+		if (syncRefKey === key) syncRefKey = null;
+		if (syncTargetKey === key) syncTargetKey = null;
+		if (syncRefKey == null || syncTargetKey == null) {
+			if (syncOverlay && !syncOverlay.hidden) closeSyncDialog();
+			if (listSyncOverlay && !listSyncOverlay.hidden) closeListSyncDialog();
+			if (extensionOverlay && !extensionOverlay.hidden) closeExtensionSyncDialog();
+			if (extensionConfirmOverlay && !extensionConfirmOverlay.hidden) closeExtensionConfirm();
+		}
 		if (activeTab === "quick") refreshQuick();
+		if (activeTab === "sync") refreshSync();
 	}
 
 	function quickLabel(acc, index) {
@@ -591,6 +627,549 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		refreshQuick();
 	}
 
+	function syncLabel(acc, index) {
+		return `[${index + 1}-${acc.name || "空"}]`;
+	}
+
+	function fillSyncSelect(select, selectedKey) {
+		if (!select) return;
+		select.replaceChildren();
+		const empty = document.createElement("option");
+		empty.value = "";
+		empty.textContent = "[空]";
+		select.appendChild(empty);
+		accounts().forEach((acc, index) => {
+			const option = document.createElement("option");
+			option.value = String(acc.key);
+			option.textContent = syncLabel(acc, index);
+			select.appendChild(option);
+		});
+		select.value = selectedKey && accounts().some((acc) => acc.key === selectedKey)
+			? String(selectedKey)
+			: "";
+	}
+
+	function updateSyncButton() {
+		const disabled = !sync
+			|| !syncRefKey
+			|| !syncTargetKey
+			|| syncRefKey === syncTargetKey;
+		if (syncOpenButton) syncOpenButton.disabled = disabled;
+		for (const button of syncListButtons) button.disabled = disabled;
+		if (syncExtensionButton) syncExtensionButton.disabled = disabled;
+	}
+
+	function refreshSync() {
+		if (!overlay || overlay.hidden || activeTab !== "sync") return;
+		const list = accounts();
+		if (syncRefKey && !list.some((acc) => acc.key === syncRefKey)) syncRefKey = null;
+		if (syncTargetKey && !list.some((acc) => acc.key === syncTargetKey)) syncTargetKey = null;
+		fillSyncSelect(syncRefSelect, syncRefKey);
+		fillSyncSelect(syncTargetSelect, syncTargetKey);
+		updateSyncButton();
+	}
+
+	function syncValue(value) {
+		if (value === undefined) return "—";
+		const text = typeof value === "string" ? value : JSON.stringify(value);
+		return text.length > 100 ? `${text.slice(0, 100)}…` : text;
+	}
+
+	function closeSyncDialog() {
+		if (!syncOverlay) return;
+		syncOverlay.hidden = true;
+		syncCurrent = null;
+	}
+
+	function renderSyncBody() {
+		if (!syncBody) return;
+		syncBody.replaceChildren();
+		const diffs = syncCurrent?.diffs || [];
+		if (!diffs.length) {
+			const empty = document.createElement("div");
+			empty.className = "bcma-sync-empty";
+			empty.textContent = "两者设置一致。";
+			syncBody.appendChild(empty);
+			if (syncOneKey) syncOneKey.disabled = true;
+			return;
+		}
+		const editableDiffs = diffs.filter((diff) => isEditableField(diff.setting, diff.field));
+		if (syncOneKey) syncOneKey.disabled = editableDiffs.length === 0;
+
+		const legend = document.createElement("div");
+		legend.className = "bcma-sync-legend";
+		legend.textContent = "绿色：可直接设置；红色：运行状态/时间戳/插件字段，不参与一键同步，但仍可逐项手动同步。";
+		syncBody.appendChild(legend);
+
+		let currentSetting = "";
+		for (const diff of diffs) {
+			const editable = isEditableField(diff.setting, diff.field);
+			if (diff.setting !== currentSetting) {
+				currentSetting = diff.setting;
+				const title = document.createElement("div");
+				title.className = "bcma-sync-setting-title";
+				title.textContent = settingLabel(diff.setting);
+				title.title = diff.setting;
+				syncBody.appendChild(title);
+			}
+			const row = document.createElement("div");
+			row.className = "bcma-sync-diff";
+			const name = document.createElement("div");
+			name.className = `bcma-sync-field ${editable ? "editable" : "readonly"}`;
+			name.textContent = fieldLabel(diff.setting, diff.field);
+			name.title = `${diff.setting}.${diff.field}${editable ? "" : "（不参与一键同步）"}`;
+			const values = document.createElement("div");
+			values.className = "bcma-sync-values";
+			const reference = document.createElement("span");
+			reference.textContent = `参考: ${syncValue(diff.reference)}`;
+			const target = document.createElement("span");
+			target.textContent = `更新: ${syncValue(diff.target)}`;
+			values.append(reference, target);
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "bcma-sync-row-btn";
+			button.textContent = "同步";
+			button.title = editable
+				? "将该字段同步为参考值"
+				: "该字段不参与一键同步，仍可手动同步";
+			button.addEventListener("click", () => {
+				if (!syncCurrent) return;
+				sync.applyField(
+					syncCurrent.referenceKey,
+					syncCurrent.targetKey,
+					diff.setting,
+					diff.field,
+					syncCurrent.reference,
+				);
+				syncCurrent = sync.compare(syncCurrent.referenceKey, syncCurrent.targetKey);
+				renderSyncBody();
+			});
+			row.append(name, values, button);
+			syncBody.appendChild(row);
+		}
+	}
+
+	function openSyncDialog() {
+		if (!sync) {
+			syncStatus.textContent = "同步功能不可用。";
+			syncStatus.classList.add("error");
+			return;
+		}
+		if (!syncRefKey || !syncTargetKey) {
+			syncStatus.textContent = "请先选择参考角色和更新角色。";
+			syncStatus.classList.add("error");
+			return;
+		}
+		if (syncRefKey === syncTargetKey) {
+			syncStatus.textContent = "参考角色和更新角色不能相同。";
+			syncStatus.classList.add("error");
+			return;
+		}
+		const comparison = sync.compare(syncRefKey, syncTargetKey);
+		if (!comparison) {
+			syncStatus.textContent = "所选角色尚未登录或数据不可用。";
+			syncStatus.classList.add("error");
+			return;
+		}
+		syncStatus.textContent = "";
+		syncStatus.classList.remove("error");
+		syncCurrent = comparison;
+
+		if (!syncOverlay) {
+			syncOverlay = document.createElement("div");
+			syncOverlay.id = "bcma-sync-overlay";
+			syncOverlay.hidden = true;
+			const syncPanel = document.createElement("section");
+			syncPanel.id = "bcma-sync-panel";
+			syncPanel.setAttribute("role", "dialog");
+			syncPanel.setAttribute("aria-modal", "true");
+			syncPanel.setAttribute("aria-label", "设置同步");
+			const header = document.createElement("div");
+			header.className = "bcma-sync-header";
+			const title = document.createElement("h2");
+			title.className = "bcma-sync-title";
+			title.textContent = "[设置同步]";
+			header.appendChild(title);
+			syncBody = document.createElement("div");
+			syncBody.className = "bcma-sync-body";
+			const footer = document.createElement("div");
+			footer.className = "bcma-sync-footer";
+			syncOneKey = document.createElement("button");
+			syncOneKey.type = "button";
+			syncOneKey.className = "bcma-sync-action primary green";
+			syncOneKey.textContent = "一键同步";
+			syncOneKey.addEventListener("click", () => {
+				if (!syncCurrent) return;
+				sync.applyAll(
+					syncCurrent.referenceKey,
+					syncCurrent.targetKey,
+					syncCurrent.reference,
+					true,
+				);
+				syncCurrent = sync.compare(syncCurrent.referenceKey, syncCurrent.targetKey);
+				renderSyncBody();
+			});
+			const close = document.createElement("button");
+			close.type = "button";
+			close.className = "bcma-sync-action";
+			close.textContent = "关闭";
+			close.addEventListener("click", closeSyncDialog);
+			footer.append(syncOneKey, close);
+			syncPanel.append(header, syncBody, footer);
+			syncOverlay.appendChild(syncPanel);
+			syncOverlay.addEventListener("click", (event) => {
+				if (event.target === syncOverlay) closeSyncDialog();
+			});
+			document.body.appendChild(syncOverlay);
+			syncFooter = footer;
+		}
+		renderSyncBody();
+		syncOverlay.hidden = false;
+	}
+
+	function closeListSyncDialog() {
+		if (!listSyncOverlay) return;
+		listSyncOverlay.hidden = true;
+		listSyncField = null;
+	}
+
+	function renderListSyncBody() {
+		if (!listSyncBody || !listSyncField) return;
+		const field = LIST_SYNC_FIELDS.find((item) => item.key === listSyncField);
+		const diff = sync.listDiff(syncRefKey, syncTargetKey, listSyncField);
+		listSyncBody.replaceChildren();
+		if (!diff) {
+			const error = document.createElement("div");
+			error.className = "bcma-sync-empty";
+			error.textContent = "所选角色尚未登录或名单数据不可用。";
+			listSyncBody.appendChild(error);
+			return;
+		}
+		if (!diff.added.length && !diff.removed.length) {
+			const empty = document.createElement("div");
+			empty.className = "bcma-sync-empty";
+			empty.textContent = `${field?.label || listSyncField}没有差异。`;
+			listSyncBody.appendChild(empty);
+			return;
+		}
+
+		const addSection = (label, className, ids, adding) => {
+			const section = document.createElement("section");
+			section.className = "bcma-list-section";
+			const title = document.createElement("h3");
+			title.className = `bcma-list-title ${className}`;
+			title.textContent = `${label}（${ids.length}）`;
+			section.appendChild(title);
+			if (ids.length) {
+				const list = document.createElement("div");
+				list.className = `bcma-list-ids ${className}`;
+				for (const id of ids) {
+					const item = document.createElement("span");
+					item.textContent = String(id);
+					list.appendChild(item);
+				}
+				section.appendChild(list);
+			}
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = `bcma-list-sync-btn ${className}`;
+			button.textContent = adding ? "同步新增" : "同步删除";
+			button.disabled = ids.length === 0;
+			button.addEventListener("click", () => {
+				sync.applyList(syncRefKey, syncTargetKey, listSyncField, adding);
+				renderListSyncBody();
+			});
+			section.appendChild(button);
+			listSyncBody.appendChild(section);
+		};
+
+		addSection("新增", "added", diff.added, true);
+		addSection("删除", "removed", diff.removed, false);
+	}
+
+	function openListSyncDialog(fieldKey) {
+		if (!sync) {
+			syncStatus.textContent = "同步功能不可用。";
+			syncStatus.classList.add("error");
+			return;
+		}
+		if (!syncRefKey || !syncTargetKey || syncRefKey === syncTargetKey) {
+			syncStatus.textContent = "请先选择不同的参考角色和更新角色。";
+			syncStatus.classList.add("error");
+			return;
+		}
+		const field = LIST_SYNC_FIELDS.find((item) => item.key === fieldKey);
+		if (!field) return;
+		listSyncField = fieldKey;
+
+		if (!listSyncOverlay) {
+			listSyncOverlay = document.createElement("div");
+			listSyncOverlay.id = "bcma-list-sync-overlay";
+			listSyncOverlay.hidden = true;
+			const listPanel = document.createElement("section");
+			listPanel.id = "bcma-list-sync-panel";
+			listPanel.setAttribute("role", "dialog");
+			listPanel.setAttribute("aria-modal", "true");
+			listPanel.setAttribute("aria-label", "名单同步");
+			const header = document.createElement("div");
+			header.className = "bcma-sync-header";
+			listSyncTitle = document.createElement("h2");
+			listSyncTitle.className = "bcma-sync-title";
+			header.appendChild(listSyncTitle);
+			listSyncBody = document.createElement("div");
+			listSyncBody.className = "bcma-sync-body bcma-list-body";
+			const footer = document.createElement("div");
+			footer.className = "bcma-sync-footer";
+			const close = document.createElement("button");
+			close.type = "button";
+			close.className = "bcma-sync-action";
+			close.textContent = "关闭";
+			close.addEventListener("click", closeListSyncDialog);
+			footer.appendChild(close);
+			listPanel.append(header, listSyncBody, footer);
+			listSyncOverlay.appendChild(listPanel);
+			listSyncOverlay.addEventListener("click", (event) => {
+				if (event.target === listSyncOverlay) closeListSyncDialog();
+			});
+			document.body.appendChild(listSyncOverlay);
+		}
+		listSyncTitle.textContent = `${field.label}同步`;
+		renderListSyncBody();
+		listSyncOverlay.hidden = false;
+	}
+
+	function closeExtensionConfirm() {
+		if (extensionConfirmOverlay) extensionConfirmOverlay.hidden = true;
+	}
+
+	function closeExtensionSyncDialog() {
+		if (extensionOverlay) extensionOverlay.hidden = true;
+		extensionCurrent = null;
+	}
+
+	function renderExtensionBody() {
+		if (!extensionBody || !syncRefKey || !syncTargetKey) return;
+		const diffs = sync.extensionDiff(syncRefKey, syncTargetKey);
+		extensionBody.replaceChildren();
+		const warning = document.createElement("div");
+		warning.className = "bcma-extension-warning";
+		warning.textContent = "点击[同步]将会覆盖更新角色对应扩展的所有数据，请谨慎操作";
+		extensionBody.appendChild(warning);
+
+		if (!diffs) {
+			const error = document.createElement("div");
+			error.className = "bcma-sync-empty";
+			error.textContent = "所选角色尚未登录或扩展设置不可用。";
+			extensionBody.appendChild(error);
+			return;
+		}
+		if (!diffs.length) {
+			const empty = document.createElement("div");
+			empty.className = "bcma-sync-empty";
+			empty.textContent = "两者扩展设置一致。";
+			extensionBody.appendChild(empty);
+			return;
+		}
+		for (const diff of diffs) {
+			const row = document.createElement("div");
+			row.className = "bcma-sync-diff";
+			const name = document.createElement("div");
+			name.className = "bcma-sync-field readonly";
+			name.textContent = diff.field;
+			name.title = `ExtensionSettings.${diff.field}`;
+			const values = document.createElement("div");
+			values.className = "bcma-sync-values";
+			const reference = document.createElement("span");
+			reference.textContent = `参考: ${syncValue(diff.reference)}`;
+			const target = document.createElement("span");
+			target.textContent = `更新: ${syncValue(diff.target)}`;
+			values.append(reference, target);
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "bcma-sync-row-btn";
+			button.textContent = "同步";
+			button.title = "覆盖该扩展一级字段的全部数据";
+			button.addEventListener("click", () => {
+				if (!extensionCurrent) return;
+				sync.applyExtension(
+					extensionCurrent.referenceKey,
+					extensionCurrent.targetKey,
+					diff.field,
+					extensionCurrent.reference,
+				);
+				renderExtensionBody();
+			});
+			row.append(name, values, button);
+			extensionBody.appendChild(row);
+		}
+	}
+
+	function openExtensionSyncDialog() {
+		extensionCurrent = {
+			referenceKey: syncRefKey,
+			targetKey: syncTargetKey,
+			reference: sync.extensionSnapshot(syncRefKey),
+		};
+		if (!extensionOverlay) {
+			extensionOverlay = document.createElement("div");
+			extensionOverlay.id = "bcma-extension-sync-overlay";
+			extensionOverlay.hidden = true;
+			const panel = document.createElement("section");
+			panel.id = "bcma-extension-sync-panel";
+			panel.setAttribute("role", "dialog");
+			panel.setAttribute("aria-modal", "true");
+			panel.setAttribute("aria-label", "扩展设置同步");
+			const header = document.createElement("div");
+			header.className = "bcma-sync-header";
+			const title = document.createElement("h2");
+			title.className = "bcma-sync-title";
+			title.textContent = "[扩展设置同步]";
+			header.appendChild(title);
+			extensionBody = document.createElement("div");
+			extensionBody.className = "bcma-sync-body";
+			const footer = document.createElement("div");
+			footer.className = "bcma-sync-footer";
+			const close = document.createElement("button");
+			close.type = "button";
+			close.className = "bcma-sync-action";
+			close.textContent = "关闭";
+			close.addEventListener("click", closeExtensionSyncDialog);
+			footer.appendChild(close);
+			panel.append(header, extensionBody, footer);
+			extensionOverlay.appendChild(panel);
+			extensionOverlay.addEventListener("click", (event) => {
+				if (event.target === extensionOverlay) closeExtensionSyncDialog();
+			});
+			document.body.appendChild(extensionOverlay);
+		}
+		renderExtensionBody();
+		extensionOverlay.hidden = false;
+	}
+
+	function openExtensionConfirm() {
+		if (!sync) {
+			syncStatus.textContent = "同步功能不可用。";
+			syncStatus.classList.add("error");
+			return;
+		}
+		if (!syncRefKey || !syncTargetKey || syncRefKey === syncTargetKey) {
+			syncStatus.textContent = "请先选择不同的参考角色和更新角色。";
+			syncStatus.classList.add("error");
+			return;
+		}
+		if (!extensionConfirmOverlay) {
+			extensionConfirmOverlay = document.createElement("div");
+			extensionConfirmOverlay.id = "bcma-extension-confirm-overlay";
+			extensionConfirmOverlay.hidden = true;
+			const panel = document.createElement("section");
+			panel.id = "bcma-extension-confirm-panel";
+			panel.setAttribute("role", "dialog");
+			panel.setAttribute("aria-modal", "true");
+			panel.setAttribute("aria-label", "危险操作确认");
+			const text = document.createElement("p");
+			text.className = "bcma-extension-confirm-text";
+			text.textContent = "这是一项危险的功能，请确认你对你所使用的第三方扩展有充分了解后再使用，不当的操作可能破坏您的游戏数据";
+			const footer = document.createElement("div");
+			footer.className = "bcma-sync-footer";
+			const confirm = document.createElement("button");
+			confirm.type = "button";
+			confirm.className = "bcma-sync-action danger";
+			confirm.textContent = "确认";
+			confirm.addEventListener("click", () => {
+				closeExtensionConfirm();
+				openExtensionSyncDialog();
+			});
+			const exit = document.createElement("button");
+			exit.type = "button";
+			exit.className = "bcma-sync-action";
+			exit.textContent = "退出";
+			exit.addEventListener("click", closeExtensionConfirm);
+			footer.append(confirm, exit);
+			panel.append(text, footer);
+			extensionConfirmOverlay.appendChild(panel);
+			extensionConfirmOverlay.addEventListener("click", (event) => {
+				if (event.target === extensionConfirmOverlay) closeExtensionConfirm();
+			});
+			document.body.appendChild(extensionConfirmOverlay);
+		}
+		extensionConfirmOverlay.hidden = false;
+	}
+
+	function buildSyncPane() {
+		syncPane.replaceChildren();
+
+		const reference = document.createElement("label");
+		reference.className = "bcma-sync-picker";
+		reference.appendChild(document.createTextNode("参考角色 "));
+		syncRefSelect = document.createElement("select");
+		syncRefSelect.className = "bcma-sync-select";
+		syncRefSelect.addEventListener("change", () => {
+			syncRefKey = Number(syncRefSelect.value) || null;
+			updateSyncButton();
+			if (listSyncOverlay && !listSyncOverlay.hidden) closeListSyncDialog();
+			if (extensionOverlay && !extensionOverlay.hidden) closeExtensionSyncDialog();
+			if (extensionConfirmOverlay && !extensionConfirmOverlay.hidden) closeExtensionConfirm();
+		});
+		reference.appendChild(syncRefSelect);
+
+		const update = document.createElement("label");
+		update.className = "bcma-sync-picker";
+		update.appendChild(document.createTextNode("更新角色 "));
+		syncTargetSelect = document.createElement("select");
+		syncTargetSelect.className = "bcma-sync-select";
+		syncTargetSelect.addEventListener("change", () => {
+			syncTargetKey = Number(syncTargetSelect.value) || null;
+			updateSyncButton();
+			if (listSyncOverlay && !listSyncOverlay.hidden) closeListSyncDialog();
+			if (extensionOverlay && !extensionOverlay.hidden) closeExtensionSyncDialog();
+			if (extensionConfirmOverlay && !extensionConfirmOverlay.hidden) closeExtensionConfirm();
+		});
+		update.appendChild(syncTargetSelect);
+
+		syncOpenButton = document.createElement("button");
+		syncOpenButton.type = "button";
+		syncOpenButton.className = "bcma-sync-open";
+		syncOpenButton.textContent = "设置同步";
+		syncOpenButton.addEventListener("click", openSyncDialog);
+
+		const listActions = document.createElement("div");
+		listActions.className = "bcma-sync-lists";
+		syncListButtons.length = 0;
+		for (const field of LIST_SYNC_FIELDS) {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "bcma-sync-list-open";
+			button.textContent = `${field.label}同步`;
+			button.addEventListener("click", () => openListSyncDialog(field.key));
+			syncListButtons.push(button);
+			listActions.appendChild(button);
+		}
+
+		syncExtensionButton = document.createElement("button");
+		syncExtensionButton.type = "button";
+		syncExtensionButton.className = "bcma-sync-extension-open";
+		syncExtensionButton.textContent = "扩展设置同步";
+		syncExtensionButton.addEventListener("click", openExtensionConfirm);
+
+		syncStatus = document.createElement("div");
+		syncStatus.className = "bcma-sync-status";
+
+		const note = document.createElement("div");
+		note.className = "bcma-sync-note";
+		note.textContent = "该功能会覆盖[更新角色]的相关设置，请谨慎操作。";
+
+		syncPane.append(
+			reference,
+			update,
+			syncOpenButton,
+			listActions,
+			syncExtensionButton,
+			syncStatus,
+			note,
+		);
+		refreshSync();
+	}
+
 	function mount() {
 		overlay = document.createElement("div");
 		overlay.id = "bcma-settings-overlay";
@@ -620,7 +1199,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		tabBar = document.createElement("div");
 		tabBar.className = "bcma-settings-tabs";
 		tabBar.setAttribute("role", "tablist");
-		for (const [tab, label] of [["general", "[常规]"], ["broadcast", "[广播]"], ["quick", "[快捷]"]]) {
+		for (const [tab, label] of [["general", "[常规]"], ["broadcast", "[广播]"], ["quick", "[快捷]"], ["sync", "[同步]"]]) {
 			const button = document.createElement("button");
 			button.type = "button";
 			button.className = "bcma-settings-tab";
@@ -641,7 +1220,10 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		quickPane = document.createElement("div");
 		quickPane.className = "bcma-settings-page bcma-quick-pane";
 		quickPane.hidden = true;
-		panel.append(generalPane, broadcastPane, quickPane);
+		syncPane = document.createElement("div");
+		syncPane.className = "bcma-settings-page bcma-sync-pane";
+		syncPane.hidden = true;
+		panel.append(generalPane, broadcastPane, quickPane, syncPane);
 
 		const autoLabel = document.createElement("label");
 		autoLabel.className = "bcma-settings-check";
@@ -760,6 +1342,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		generalPane.appendChild(actions);
 		buildBroadcastPane();
 		buildQuickPane();
+		buildSyncPane();
 		setTab("general");
 
 		overlay.appendChild(panel);
@@ -768,13 +1351,13 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		});
 		document.body.appendChild(overlay);
 		setupDrag(header);
-		sync();
+		syncForm();
 	}
 
 	function openDialog() {
 		if (!overlay) return;
 		setTab("general");
-		sync();
+		syncForm();
 		overlay.hidden = false;
 		restorePosition();
 		refreshCacheInfo();
@@ -783,6 +1366,10 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 	function closeDialog() {
 		if (!overlay) return;
 		overlay.hidden = true;
+		if (syncOverlay && !syncOverlay.hidden) closeSyncDialog();
+		if (listSyncOverlay && !listSyncOverlay.hidden) closeListSyncDialog();
+		if (extensionOverlay && !extensionOverlay.hidden) closeExtensionSyncDialog();
+		if (extensionConfirmOverlay && !extensionConfirmOverlay.hidden) closeExtensionConfirm();
 	}
 
 	return {
@@ -792,6 +1379,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		refresh: () => {
 			refreshBroadcast();
 			refreshQuick();
+			refreshSync();
 		},
 		pruneAccount,
 	};

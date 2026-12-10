@@ -1,4 +1,4 @@
-# BC Multi-Account Switcher v1.4.0
+# BC Multi-Account Switcher v1.4.6
 
 一个 Tampermonkey 用户脚本：**在一个 Bondage Club 窗口里同时登录多个账号**，随时切换，后台账号保持在线，并统计未读、记录消息、导出聊天记录。
 
@@ -45,6 +45,7 @@
 | 横栏折叠 | 一键隐藏账号方块，缩成预览按钮宽度；预览窗状态独立 |
 | 广播转发 | 把 A 房间的 Chat/Emote/Action/Activity 以 B 账号的 Action 转发到 B 房间；可见范围可选不启用 / 自身可见 / 公开可见 |
 | 快捷面板 | 选择窗格后调整金钱、七项技能、获取衣柜、获取全部物品 |
+| 设置同步 | 对比两个角色的 12 类账号设置及[其他]字段；支持名单同步和危险确认后的扩展设置同步 |
 | HTML 导出 | 单文件导出，按收信 Player 分 Tab，支持日期/房间/类型筛选、搜索、比例图、`MM-DD HH:mm:ss` 时间、WCE 原文 |
 
 ---
@@ -73,7 +74,7 @@ http://localhost:*/*
 dist/BC-MultiAccount.user.js
 ```
 
-3. 确认版本号为 `1.4.0`；
+3. 确认版本号为 `1.4.6`；
 4. 打开 Bondage Club 页面刷新。
 
 脚本使用 `@run-at document-start`、`@grant none`，不请求任何额外权限。
@@ -263,7 +264,7 @@ dist/BC-MultiAccount.user.js
 面板顶部有两个标签页：
 
 ```text
-[常规]  [广播]  [快捷]
+[常规]  [广播]  [快捷]  [同步]
 ```
 
 ### 6.1 常规
@@ -386,6 +387,134 @@ Dressage
 - 操作后立即刷新显示；所选窗格未登录时显示不可用提示。
 
 > （可获取的物品数量应当远小于总数量，功能停止即为获取完毕）
+
+### 6.4 同步
+
+同步页用于把参考角色的账号设置复制到更新角色。
+
+顶部两个下拉框：
+
+```text
+参考角色: [空]
+更新角色: [空]
+```
+
+- 格式为 `[窗格编号-角色Name]`；
+- 默认均为空；
+- 关闭对应窗格或刷新浏览器后重新置空。
+
+点击 `设置同步` 打开对比框，比较以下 12 类设置：
+
+```text
+ChatSettings
+VisualSettings
+AudioSettings
+GameplaySettings
+ArousalSettings
+ImmersionSettings
+RestrictionSettings
+OnlineSettings
+GraphicsSettings
+NotificationSettings
+GenderSettings
+OnlineSharedSettings
+```
+
+此外增加 `[其他]` 分类：
+
+| 字段 | 颜色 | 说明 |
+|---|---|---|
+| `AllowedInteractions` | 绿色 | 允许互动等级 |
+| `ChatSearchSettings` | 绿色 | 聊天室搜索设置 |
+| `KeybindingSettings` | 绿色 | 键位配置 |
+| `PermissionItems` | 红色 | 物品权限；逐项手动同步，不参与一键同步 |
+
+`OnlineSharedSettings` 中的 `GameVersion` 为红色，其余玩家可设置的共享选项为绿色。`PermissionItems` 同步时会通过 `ServerPackItemPermissions` 转成账号物品权限字段后保存。
+
+对比框会列出每个不同字段：
+
+```text
+字段名
+参考: 参考值
+更新: 当前值
+[同步]
+```
+
+- 设置名和字段名优先使用游戏中文设置中的文本，例如 `字体大小`、`无视挣扎小游戏`；
+- 词表未覆盖的字段回退为英文原始字段名；
+- 鼠标悬停字段名可查看原始 `Setting.Field`；
+- **绿色文字**：玩家可以直接设置的字段；
+- **红色文字**：运行状态、计数、时间戳或第三方插件字段，例如高潮次数、变化时间、插件新增字段、`GameVersion`、`PermissionItems`；
+- 红色字段的 `同步` 按钮仍可用，是否同步由玩家逐项决定；
+- 每个字段后的 `同步` 只覆盖该字段；
+- 底部 `一键同步` 只同步所有绿色文字选项；
+- 底部 `关闭` 关闭弹窗；
+- 同步后通过账号更新接口保存到服务器。
+
+### 名单同步
+
+`设置同步` 下方有三个并排按钮：
+
+```text
+白名单同步   黑名单同步   屏蔽名单同步
+```
+
+分别对应：
+
+```text
+WhiteList
+BlackList
+GhostList
+```
+
+点击后打开对应名单对比弹窗：
+
+```text
+新增（绿色）：参考角色有、更新角色没有的 ID
+删除（红色）：参考角色没有、更新角色有的 ID
+```
+
+- `同步新增` 将这些 ID 加入更新角色的对应名单；
+- `同步删除` 将这些 ID 从更新角色的对应名单移除；
+- 使用 `ChatRoomListUpdate` 更新名单，完成后只同步一次关系数据；
+- 底部 `关闭` 关闭弹窗。
+
+### 扩展设置同步
+
+名单同步按钮下方还有一个红色按钮：
+
+```text
+扩展设置同步
+```
+
+点击后先弹出危险操作确认：
+
+```text
+这是一项危险的功能，请确认你对你所使用的第三方扩展有充分了解后再使用，不当的操作可能破坏您的游戏数据
+```
+
+- `确认`：进入扩展设置对比；
+- `退出`：关闭确认弹窗。
+
+确认后比较 `Player.ExtensionSettings` 下所有一级字段：
+
+- 每个字段都显示为红色；
+- 每个字段后的 `同步` 会用参考角色的对应一级字段直接覆盖更新角色；
+- 弹窗提示：
+
+```text
+点击[同步]将会覆盖更新角色对应扩展的所有数据，请谨慎操作
+```
+
+- 底部 `关闭` 关闭扩展同步弹窗；
+- 每次同步后调用 `ServerPlayerExtensionSettingsSync('字段名')` 单独保存该扩展字段；
+- 如果参考角色没有该字段，会先以 `null` 同步，再在本地移除该字段。
+
+页面底部提示：
+
+```text
+该功能会覆盖[更新角色]的相关设置，请谨慎操作。
+```
 
 ---
 
@@ -667,6 +796,10 @@ src/
 │  ├─ reconnect.js         # 自动重连控制器
 │  ├─ broadcast.js         # 广播文本、meta 标记、Action 发送
 │  ├─ quick.js             # 金钱/技能/衣柜/物品读写
+│  ├─ settings-sync.js     # 设置快照、对比与同步
+│  ├─ settings-sync-i18n.js # 设置字段中文词表
+│  ├─ list-sync.js         # 白名单/黑名单/屏蔽名单同步
+│  ├─ extension-sync.js    # Player.ExtensionSettings 顶层字段同步
 │  ├─ room-nav.js          # 获取房间状态、加入/离开房间
 │  └─ room-rules.js        # 大厅/房间跟随与交换规则
 ├─ child/
@@ -683,6 +816,7 @@ src/
    ├─ logger.js            # 会话记录 + 缓存
    ├─ broadcast-controller.js # 广播通道匹配与转发
    ├─ quick-controller.js  # 快捷页跨窗格读写
+   ├─ sync-controller.js   # 同步页跨窗格设置对比与写入
    ├─ room-coordinator.js  # 跟随/交换协调、失败回滚
    ├─ settings.js          # 设置读取/保存/规范化
    ├─ settings-dialog.js   # 可拖动设置面板

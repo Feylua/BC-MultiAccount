@@ -1,6 +1,6 @@
 {
   "name": "bc-multi-account",
-  "version": "1.4.0",
+  "version": "1.4.6",
   "private": true,
   "type": "module",
   "description": "Modular source for BC Multi-Account Switcher",

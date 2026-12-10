@@ -983,3 +983,418 @@
 					font-size: 10px;
 					line-height: 1.4;
 				}
+
+				/* ===== v1.4.1 settings sync ===== */
+				.bcma-sync-picker {
+					display: flex;
+					align-items: center;
+					gap: 6px;
+					margin-bottom: 7px;
+					color: #9ca3af;
+					font-size: 11px;
+				}
+				.bcma-sync-select {
+					flex: 1 1 auto;
+					min-width: 0;
+					margin: 0;
+					padding: 4px 5px;
+					border: 1px solid #374151;
+					border-radius: 5px;
+					background: #1f232b;
+					color: #e5e7eb;
+					font: 11px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+					outline: none;
+				}
+				.bcma-sync-select:focus {
+					border-color: #60a5fa;
+				}
+				.bcma-sync-open {
+					appearance: none;
+					-webkit-appearance: none;
+					width: 100%;
+					margin: 4px 0 8px;
+					padding: 7px 9px;
+					border: 1px solid #60a5fa;
+					border-radius: 7px;
+					background: #1e3a5f;
+					color: #fff;
+					cursor: pointer;
+					font: 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+				}
+				.bcma-sync-open:hover {
+					background: #264b78;
+				}
+				.bcma-sync-open:disabled {
+					opacity: 0.4;
+					cursor: not-allowed;
+				}
+				.bcma-sync-status {
+					min-height: 15px;
+					margin-bottom: 6px;
+					color: #93c5fd;
+					font-size: 11px;
+				}
+				.bcma-sync-status.error {
+					color: #fca5a5;
+				}
+				.bcma-sync-note {
+					padding-top: 8px;
+					border-top: 1px solid rgba(255,255,255,0.1);
+					color: #fca5a5;
+					font-size: 11px;
+					line-height: 1.4;
+				}
+				#bcma-sync-overlay {
+					position: fixed;
+					inset: 0;
+					z-index: 2147483647;
+					display: grid;
+					place-items: center;
+					background: rgba(0,0,0,0.55);
+					pointer-events: auto;
+				}
+				#bcma-sync-overlay[hidden] {
+					display: none;
+				}
+				#bcma-sync-panel {
+					width: 660px;
+					max-width: calc(100vw - 24px);
+					max-height: calc(100vh - 24px);
+					display: flex;
+					flex-direction: column;
+					box-sizing: border-box;
+					padding: 10px 12px 12px;
+					border: 1px solid rgba(255,255,255,0.18);
+					border-radius: 12px;
+					background: rgba(0,0,0,0.92);
+					box-shadow: 0 10px 40px rgba(0,0,0,0.55);
+					backdrop-filter: blur(8px);
+					color: #fff;
+					font: 12px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+				}
+				.bcma-sync-header {
+					display: flex;
+					align-items: center;
+					justify-content: space-between;
+					gap: 8px;
+					margin-bottom: 7px;
+				}
+				.bcma-sync-title {
+					margin: 0;
+					font-size: 16px;
+					font-weight: 700;
+				}
+				.bcma-sync-body {
+					flex: 1 1 auto;
+					min-height: 40px;
+					max-height: calc(100vh - 170px);
+					overflow-y: auto;
+					padding-right: 3px;
+				}
+				.bcma-sync-setting-title {
+					margin: 9px 0 3px;
+					padding-top: 5px;
+					border-top: 1px solid rgba(255,255,255,0.12);
+					color: #93c5fd;
+					font-size: 12px;
+					font-weight: 700;
+				}
+				.bcma-sync-diff {
+					display: grid;
+					grid-template-columns: minmax(120px,0.7fr) minmax(0,1.6fr) 48px;
+					gap: 6px;
+					align-items: start;
+					padding: 4px 0;
+					border-bottom: 1px solid rgba(255,255,255,0.06);
+				}
+				.bcma-sync-field {
+					color: #e5e7eb;
+					font-weight: 600;
+					overflow-wrap: anywhere;
+				}
+				.bcma-sync-field.editable {
+					color: #4ade80;
+				}
+				.bcma-sync-field.readonly {
+					color: #f87171;
+				}
+				.bcma-sync-legend {
+					margin: 4px 0 7px;
+					padding: 5px 6px;
+					border: 1px solid rgba(255,255,255,0.08);
+					border-radius: 6px;
+					background: rgba(255,255,255,0.025);
+					color: #9ca3af;
+					font-size: 10px;
+					line-height: 1.4;
+				}
+				.bcma-sync-values {
+					display: flex;
+					flex-direction: column;
+					gap: 2px;
+					min-width: 0;
+					color: #9ca3af;
+					font-size: 10px;
+				}
+				.bcma-sync-values span {
+					overflow-wrap: anywhere;
+				}
+				.bcma-sync-row-btn {
+					appearance: none;
+					-webkit-appearance: none;
+					height: 22px;
+					padding: 0 5px;
+					border: 1px solid #374151;
+					border-radius: 5px;
+					background: #242830;
+					color: #cbd5e1;
+					cursor: pointer;
+					font: 10px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+				}
+				.bcma-sync-row-btn:hover {
+					background: #303641;
+					border-color: #60a5fa;
+					color: #fff;
+				}
+				.bcma-sync-row-btn:disabled {
+					opacity: 0.3;
+					cursor: not-allowed;
+				}
+				.bcma-sync-empty {
+					padding: 20px 4px;
+					color: #9ca3af;
+					text-align: center;
+				}
+				.bcma-sync-footer {
+					display: flex;
+					justify-content: flex-end;
+					gap: 7px;
+					margin-top: 10px;
+					padding-top: 8px;
+					border-top: 1px solid rgba(255,255,255,0.12);
+				}
+				.bcma-sync-action {
+					appearance: none;
+					-webkit-appearance: none;
+					padding: 7px 12px;
+					border: 1px solid rgba(255,255,255,0.2);
+					border-radius: 7px;
+					background: #2a2d34;
+					color: #e5e7eb;
+					cursor: pointer;
+					font: 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+				}
+				.bcma-sync-action:hover {
+					background: #3a3f49;
+				}
+				.bcma-sync-action.primary {
+					background: #1e3a5f;
+					border-color: #60a5fa;
+					color: #fff;
+				}
+				.bcma-sync-action.green {
+					color: #4ade80;
+					border-color: #4ade80;
+					background: #143324;
+				}
+				.bcma-sync-action:disabled {
+					opacity: 0.4;
+					cursor: not-allowed;
+				}
+
+				/* ===== v1.4.5 list sync ===== */
+				.bcma-sync-lists {
+					display: flex;
+					gap: 5px;
+					margin: 0 0 8px;
+				}
+				.bcma-sync-list-open {
+					appearance: none;
+					-webkit-appearance: none;
+					flex: 1 1 0;
+					min-width: 0;
+					padding: 6px 4px;
+					border: 1px solid rgba(255,255,255,0.2);
+					border-radius: 6px;
+					background: #242830;
+					color: #cbd5e1;
+					cursor: pointer;
+					font: 10px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+				}
+				.bcma-sync-list-open:hover {
+					background: #303641;
+					border-color: #60a5fa;
+					color: #fff;
+				}
+				.bcma-sync-list-open:disabled {
+					opacity: 0.4;
+					cursor: not-allowed;
+				}
+				#bcma-list-sync-overlay {
+					position: fixed;
+					inset: 0;
+					z-index: 2147483647;
+					display: grid;
+					place-items: center;
+					background: rgba(0,0,0,0.55);
+					pointer-events: auto;
+				}
+				#bcma-list-sync-overlay[hidden] {
+					display: none;
+				}
+				#bcma-list-sync-panel {
+					width: 560px;
+					max-width: calc(100vw - 24px);
+					max-height: calc(100vh - 24px);
+					display: flex;
+					flex-direction: column;
+					box-sizing: border-box;
+					padding: 10px 12px 12px;
+					border: 1px solid rgba(255,255,255,0.18);
+					border-radius: 12px;
+					background: rgba(0,0,0,0.92);
+					box-shadow: 0 10px 40px rgba(0,0,0,0.55);
+					backdrop-filter: blur(8px);
+					color: #fff;
+					font: 12px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+				}
+				.bcma-list-body {
+					max-height: calc(100vh - 150px);
+				}
+				.bcma-list-section {
+					padding: 7px 0;
+					border-bottom: 1px solid rgba(255,255,255,0.08);
+				}
+				.bcma-list-title {
+					margin: 0 0 5px;
+					font-size: 13px;
+					font-weight: 700;
+				}
+				.bcma-list-title.added,
+				.bcma-list-ids.added {
+					color: #4ade80;
+				}
+				.bcma-list-title.removed,
+				.bcma-list-ids.removed {
+					color: #f87171;
+				}
+				.bcma-list-ids {
+					display: flex;
+					flex-wrap: wrap;
+					gap: 5px;
+					margin-bottom: 7px;
+					font-size: 12px;
+				}
+				.bcma-list-ids span {
+					padding: 1px 5px;
+					border: 1px solid currentColor;
+					border-radius: 4px;
+					opacity: 0.9;
+				}
+				.bcma-list-sync-btn {
+					appearance: none;
+					-webkit-appearance: none;
+					padding: 5px 9px;
+					border: 1px solid currentColor;
+					border-radius: 6px;
+					background: transparent;
+					cursor: pointer;
+					font: 11px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+				}
+				.bcma-list-sync-btn.added {
+					color: #4ade80;
+				}
+				.bcma-list-sync-btn.removed {
+					color: #f87171;
+				}
+				.bcma-list-sync-btn:hover {
+					background: rgba(255,255,255,0.08);
+				}
+				.bcma-list-sync-btn:disabled {
+					opacity: 0.35;
+					cursor: not-allowed;
+				}
+
+				/* ===== v1.4.6 extension settings sync ===== */
+				.bcma-sync-extension-open {
+					appearance: none;
+					-webkit-appearance: none;
+					width: 100%;
+					margin: 0 0 8px;
+					padding: 7px 9px;
+					border: 1px solid #f87171;
+					border-radius: 7px;
+					background: #3a1d20;
+					color: #f87171;
+					cursor: pointer;
+					font: 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+				}
+				.bcma-sync-extension-open:hover {
+					background: #4a2428;
+					color: #fecaca;
+				}
+				.bcma-sync-extension-open:disabled {
+					opacity: 0.4;
+					cursor: not-allowed;
+				}
+				#bcma-extension-confirm-overlay,
+				#bcma-extension-sync-overlay {
+					position: fixed;
+					inset: 0;
+					z-index: 2147483647;
+					display: grid;
+					place-items: center;
+					background: rgba(0,0,0,0.6);
+					pointer-events: auto;
+				}
+				#bcma-extension-confirm-overlay[hidden],
+				#bcma-extension-sync-overlay[hidden] {
+					display: none;
+				}
+				#bcma-extension-confirm-panel {
+					width: 480px;
+					max-width: calc(100vw - 24px);
+					box-sizing: border-box;
+					padding: 16px;
+					border: 1px solid rgba(248,113,113,0.7);
+					border-radius: 12px;
+					background: rgba(20,0,0,0.95);
+					box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+					color: #fff;
+					font: 13px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+				}
+				.bcma-extension-confirm-text {
+					margin: 0 0 4px;
+					color: #fca5a5;
+				}
+				#bcma-extension-sync-panel {
+					width: 660px;
+					max-width: calc(100vw - 24px);
+					max-height: calc(100vh - 24px);
+					display: flex;
+					flex-direction: column;
+					box-sizing: border-box;
+					padding: 10px 12px 12px;
+					border: 1px solid rgba(248,113,113,0.7);
+					border-radius: 12px;
+					background: rgba(0,0,0,0.94);
+					box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+					backdrop-filter: blur(8px);
+					color: #fff;
+					font: 12px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+				}
+				.bcma-extension-warning {
+					margin: 2px 0 8px;
+					padding: 6px 8px;
+					border: 1px solid rgba(248,113,113,0.45);
+					border-radius: 6px;
+					background: rgba(248,113,113,0.08);
+					color: #fca5a5;
+					font-size: 11px;
+					line-height: 1.4;
+				}
+				.bcma-sync-action.danger {
+					border-color: #f87171;
+					background: #3a1d20;
+					color: #fca5a5;
+				}
