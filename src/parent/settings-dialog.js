@@ -1,3 +1,4 @@
+import { VERSION } from "../constants.js";
 import { fieldLabel, isEditableField, settingLabel } from "../core/settings-sync-i18n.js";
 import { LIST_SYNC_FIELDS } from "../core/list-sync.js";
 
@@ -611,7 +612,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 
 		const picker = document.createElement("label");
 		picker.className = "bcma-quick-picker";
-		picker.appendChild(document.createTextNode("窗格 "));
+		picker.appendChild(document.createTextNode("角色 "));
 		quickSelect = document.createElement("select");
 		quickSelect.className = "bcma-quick-select";
 		quickSelect.addEventListener("change", () => {
@@ -1185,7 +1186,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		header.className = "bcma-settings-header";
 		const title = document.createElement("h2");
 		title.className = "bcma-settings-title";
-		title.textContent = "[设置]";
+		title.textContent = `BC-MultiAccount v${VERSION}`;
 		const close = document.createElement("button");
 		close.type = "button";
 		close.id = "bcma-settings-close";
@@ -1199,7 +1200,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		tabBar = document.createElement("div");
 		tabBar.className = "bcma-settings-tabs";
 		tabBar.setAttribute("role", "tablist");
-		for (const [tab, label] of [["general", "[常规]"], ["broadcast", "[广播]"], ["quick", "[快捷]"], ["sync", "[同步]"]]) {
+		for (const [tab, label] of [["general", "常规"], ["broadcast", "广播"], ["quick", "快捷"], ["sync", "同步"]]) {
 			const button = document.createElement("button");
 			button.type = "button";
 			button.className = "bcma-settings-tab";

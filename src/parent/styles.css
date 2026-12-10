@@ -1398,3 +1398,17 @@
 					background: #3a1d20;
 					color: #fca5a5;
 				}
+
+				/* ===== v1.4.7 toolbar sizing ===== */
+				.bcma-add {
+					margin: 8px 0 0;
+					align-self: flex-start;
+				}
+				#bcma-settings {
+					display: grid;
+					place-items: center;
+					width: 32px;
+					height: 20px;
+					font-size: 16px;
+					line-height: 1;
+				}
