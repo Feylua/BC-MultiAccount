@@ -8,6 +8,7 @@ import { createParentState } from "./state.js";
 import { createFeed } from "./feed.js";
 import { createToolbar } from "./toolbar.js";
 import { createAccounts } from "./accounts.js";
+import { createHistoryRestore } from "./history-restore.js";
 import { createParentBridge } from "./bridge.js";
 import { installTopHooks } from "./top-hooks.js";
 import { loadSettings, saveSettings } from "./settings.js";
@@ -31,6 +32,7 @@ export function initParent() {
 	const logDialog = createLogDialog({ logger });
 	state.logDialog = logDialog;
 	let accounts;
+	let historyRestore;
 	let settingsDialog;
 	let roomCoordinator;
 	let broadcastChannelsCleared = false;
@@ -72,6 +74,7 @@ export function initParent() {
 	function applySettings() {
 		saveSettings(settings);
 		configureAllAccounts();
+		historyRestore?.refresh();
 	}
 
 	const quickController = createQuickController({ state });
@@ -110,8 +113,14 @@ export function initParent() {
 			feed.render();
 			settingsDialog?.refresh();
 		},
-		onAccountRemoved: (key) => settingsDialog?.pruneAccount(key),
+		onAccountRemoved: (key) => {
+			settingsDialog?.pruneAccount(key);
+			historyRestore?.remove(key);
+		},
+		onAccountUpdated: (acc) => historyRestore?.onAccount(acc),
 	});
+
+	historyRestore = createHistoryRestore({ state, settings, accounts, logger });
 
 	roomCoordinator = createRoomCoordinator({
 		state,

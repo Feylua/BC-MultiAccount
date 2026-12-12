@@ -1412,3 +1412,90 @@
 					font-size: 16px;
 					line-height: 1;
 				}
+
+				/* ===== v1.5.0 history restore ===== */
+				.bcma-settings-check-row {
+					display: flex;
+					align-items: center;
+					flex-wrap: wrap;
+					gap: 6px 14px;
+					margin-bottom: 12px;
+				}
+				.bcma-settings-check-row .bcma-settings-check {
+					margin-bottom: 0;
+				}
+				.bcma-broadcast-privacy {
+					margin-top: 10px;
+					padding-top: 8px;
+					border-top: 1px solid rgba(255,255,255,0.1);
+					color: #f87171;
+					font-size: 11px;
+					line-height: 1.4;
+				}
+				#bcma-history-overlay {
+					position: fixed;
+					inset: 0;
+					z-index: 2147483647;
+					display: grid;
+					place-items: center;
+					background: rgba(0,0,0,0.55);
+					pointer-events: auto;
+				}
+				#bcma-history-overlay[hidden] {
+					display: none;
+				}
+				#bcma-history-panel {
+					width: 360px;
+					max-width: calc(100vw - 24px);
+					box-sizing: border-box;
+					padding: 14px 16px 16px;
+					border: 1px solid rgba(255,255,255,0.18);
+					border-radius: 12px;
+					background: rgba(0,0,0,0.94);
+					box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+					backdrop-filter: blur(8px);
+					color: #fff;
+					font: 13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+				}
+				.bcma-history-title {
+					margin: 0 0 4px;
+					font-size: 16px;
+					font-weight: 700;
+				}
+				.bcma-history-account {
+					margin-bottom: 8px;
+					color: #93c5fd;
+					font-size: 12px;
+				}
+				.bcma-history-text {
+					margin: 0 0 12px;
+					color: #e5e7eb;
+				}
+				.bcma-history-actions {
+					display: flex;
+					justify-content: flex-end;
+					flex-wrap: wrap;
+					gap: 7px;
+				}
+				.bcma-history-btn {
+					appearance: none;
+					-webkit-appearance: none;
+					padding: 7px 12px;
+					border: 1px solid #60a5fa;
+					border-radius: 7px;
+					background: #1e3a5f;
+					color: #fff;
+					cursor: pointer;
+					font: 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+				}
+				.bcma-history-btn:hover {
+					background: #264b78;
+				}
+				.bcma-history-btn.cancel {
+					border-color: rgba(255,255,255,0.2);
+					background: #2a2d34;
+					color: #e5e7eb;
+				}
+				.bcma-history-btn.cancel:hover {
+					background: #3a3f49;
+				}

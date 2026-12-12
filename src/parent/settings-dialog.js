@@ -60,6 +60,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 	let extensionBody;
 	let extensionCurrent = null;
 	let autoInput;
+	let restoreInput;
 	let logEnabledInput;
 	let cacheStart;
 	let cacheSize;
@@ -92,6 +93,7 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 
 	function syncForm() {
 		autoInput.checked = !!settings.autoReconnect;
+		restoreInput.checked = !!settings.restoreHistory;
 		logEnabledInput.checked = settings.log?.enabled !== false;
 		for (const { input } of activeRadios) input.checked = input.value === settings.sounds.active;
 		for (const { input } of backgroundRadios) input.checked = input.value === settings.sounds.background;
@@ -422,7 +424,11 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		channelsList = document.createElement("div");
 		channelsList.className = "bcma-broadcast-list";
 		channelsList.addEventListener("change", handleEndpointEvent);
-		broadcastPane.append(intro, toolbar, channelsList);
+		const privacy = document.createElement("div");
+		privacy.className = "bcma-broadcast-privacy";
+		privacy.textContent = "使用本功能时，请与房间中的其他玩家沟通，尊重他人隐私。";
+
+		broadcastPane.append(intro, toolbar, channelsList, privacy);
 		renderChannels();
 	}
 
@@ -1236,7 +1242,22 @@ export function createSettingsDialog({ settings, onChange, logger, logDialog, ge
 		});
 		autoLabel.appendChild(autoInput);
 		autoLabel.appendChild(document.createTextNode("自动重新连接"));
-		generalPane.appendChild(autoLabel);
+
+		const restoreLabel = document.createElement("label");
+		restoreLabel.className = "bcma-settings-check";
+		restoreInput = document.createElement("input");
+		restoreInput.type = "checkbox";
+		restoreInput.addEventListener("change", () => {
+			settings.restoreHistory = restoreInput.checked;
+			emit();
+		});
+		restoreLabel.appendChild(restoreInput);
+		restoreLabel.appendChild(document.createTextNode("回填历史消息"));
+
+		const reconnectRow = document.createElement("div");
+		reconnectRow.className = "bcma-settings-check-row";
+		reconnectRow.append(autoLabel, restoreLabel);
+		generalPane.appendChild(reconnectRow);
 
 		const soundTitle = document.createElement("h3");
 		soundTitle.className = "bcma-settings-section-title";

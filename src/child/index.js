@@ -16,6 +16,7 @@ import { makeBeepRecord, makeOutgoingBeepRecord, makeRecord } from "../core/log-
 import { installBroadcastDebug, makeBroadcastSource, rememberTargetedSend } from "../core/broadcast.js";
 import { getRoomState, joinRoomByName, leaveRoom } from "../core/room-nav.js";
 import { createChildBridge } from "./bridge.js";
+import { restoreHistoryWhenReady } from "../core/restore-history.js";
 
 export function initChild(id) {
 	installBroadcastDebug();
@@ -150,6 +151,8 @@ export function initChild(id) {
 			}
 		} else if (data.type === MSG.SCROLL_BOTTOM) {
 			setTimeout(scrollChatToBottom, 80);
+		} else if (data.type === MSG.RESTORE_HISTORY) {
+			restoreHistoryWhenReady(window, data.records);
 		} else if (data.type === MSG.CONFIG) {
 			applyConfig(data);
 		} else if (data.type === MSG.CREDENTIAL) {

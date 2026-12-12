@@ -4,7 +4,7 @@ import { leaveFullscreen } from "../core/fullscreen.js";
 import { scrollChatToBottom } from "../core/chat.js";
 import { emptyUnread } from "./state.js";
 
-export function createAccounts({ state, render, configureAccount, afterSwitch, onAccountRemoved }) {
+export function createAccounts({ state, render, configureAccount, afterSwitch, onAccountRemoved, onAccountUpdated }) {
 	function createFrame(key) {
 		const url = new URL(location.href);
 		// Keep relative asset paths working if the page was opened without a trailing slash
@@ -47,6 +47,7 @@ export function createAccounts({ state, render, configureAccount, afterSwitch, o
 		if (typeof info.room === "string") acc.room = info.room;
 		if (typeof info.roomSpace === "string") acc.roomSpace = info.roomSpace;
 		if (typeof info.roomMemberCount === "number") acc.roomMemberCount = info.roomMemberCount;
+		onAccountUpdated?.(acc);
 	}
 
 	function clearUnread(acc) {

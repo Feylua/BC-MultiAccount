@@ -5,6 +5,7 @@ export const SOUND_MODES = Object.freeze(["all", "notification", "mute"]);
 export function defaultSettings() {
 	return {
 		autoReconnect: true,
+		restoreHistory: false,
 		sounds: {
 			active: "all",
 			background: "mute",
@@ -57,6 +58,7 @@ export function normalizeSettings(raw) {
 	const log = data.log && typeof data.log === "object" ? data.log : {};
 	return {
 		autoReconnect: typeof data.autoReconnect === "boolean" ? data.autoReconnect : fallback.autoReconnect,
+		restoreHistory: typeof data.restoreHistory === "boolean" ? data.restoreHistory : fallback.restoreHistory,
 		sounds: {
 			active: normalizeSoundMode(sounds.active, fallback.sounds.active),
 			background: normalizeSoundMode(sounds.background, fallback.sounds.background),

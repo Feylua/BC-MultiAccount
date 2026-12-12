@@ -16,6 +16,13 @@ test("export HTML has independent kind filters under search", () => {
 	assert.ok(html.indexOf('id="kindFilters"') < html.indexOf('id="tabs"'));
 });
 
+test("export HTML defines the dark-name outline helper", () => {
+	const html = generateExportHtml(records, { title: "T", source: "当前会话消息" });
+	assert.ok(html.includes("function isDarkNameColor"));
+	assert.ok(html.includes(".name.outlined"));
+	assert.ok(html.includes('isDarkNameColor(record.color) ? " outlined"'));
+});
+
 test("export HTML has a player proportion bar and timestamp", () => {
 	const html = generateExportHtml(records, { title: "T", source: "当前会话消息" });
 	assert.ok(html.includes('class="player-bars"'));

@@ -25,4 +25,5 @@ export const MSG = Object.freeze({
 	ROOM_LEAVE_RESULT: "room-leave-result",
 	BROADCAST_SOURCE: "broadcast-source",
 	BROADCAST_FORWARD: "broadcast-forward",
+	RESTORE_HISTORY: "restore-history",
 });

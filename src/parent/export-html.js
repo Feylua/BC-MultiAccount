@@ -136,8 +136,16 @@ main { padding: 10px 18px 30px; }
 .row:hover { background: #1b1f27; }
 .time { color: #9ca3af; font-variant-numeric: tabular-nums; }
 .room { color: #93c5fd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.name { color: #f3f4f6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.name.self { color: #86efac; }
+.name {
+  color: #f3f4f6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.name.outlined {
+  text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff;
+}
 .kind { color: #c4b5fd; font-size: 12px; }
 .text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .text-original {
@@ -288,6 +296,35 @@ function kindVisibleFor(record) {
   return kindVisible[filter.id];
 }
 
+function isDarkNameColor(value) {
+  const text = String(value || "").trim();
+  let red;
+  let green;
+  let blue;
+  let match = /^#([0-9a-f]{3,4})$/i.exec(text);
+  if (match) {
+    const hex = match[1];
+    red = parseInt(hex[0] + hex[0], 16);
+    green = parseInt(hex[1] + hex[1], 16);
+    blue = parseInt(hex[2] + hex[2], 16);
+  } else if ((match = /^#([0-9a-f]{6})(?:[0-9a-f]{2})?$/i.exec(text))) {
+    red = parseInt(match[1].slice(0, 2), 16);
+    green = parseInt(match[1].slice(2, 4), 16);
+    blue = parseInt(match[1].slice(4, 6), 16);
+  } else if ((match = /^rgba?\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)/i.exec(text))) {
+    red = Number(match[1]);
+    green = Number(match[2]);
+    blue = Number(match[3]);
+  } else {
+    return false;
+  }
+  const channel = (part) => {
+    const v = part / 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue) < 0.18;
+}
+
 function render() {
   rows.replaceChildren();
   const q = query.trim().toLowerCase();
@@ -318,7 +355,8 @@ function render() {
     room.className = "room";
     room.textContent = record.room ? "[" + record.room + "]" : "";
     const name = document.createElement("div");
-    name.className = "name" + (record.self ? " self" : "");
+    name.className = "name" + (isDarkNameColor(record.color) ? " outlined" : "");
+    name.style.color = record.color || "#f3f4f6";
     const suffix = record.kind === "beep" && record.direction === "out"
       ? "（我发出）"
       : (record.self ? "（我）" : "");

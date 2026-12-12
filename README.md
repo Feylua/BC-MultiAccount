@@ -1,4 +1,4 @@
-# BC Multi-Account Switcher v1.4.6
+# BC Multi-Account Switcher v1.5.0
 
 一个服务于 Bondage Club 的 Tampermonkey 用户脚本，在一个 Bondage Club 窗口里同时登录多个账号，随时切换，后台账号保持在线，并统计未读、记录消息、导出聊天记录；并有快速切换房间，跨房间消息广播，新账号快捷工具，同步帐号设置等功能。
 
@@ -39,6 +39,7 @@
 | 广播转发 | 把一个房间的消息转发到另一个账号所在房间 |
 | 新账号快捷功能 | 快速调整金钱、技能、衣柜和物品 |
 | 设置同步 | 把参考角色的设置、名单和扩展配置同步到另一个角色 |
+| 历史消息回填 | 登录后首次进入房间时，可选择回填最近 2 小时或 24 小时的消息 |
 | HTML 导出 | 导出可离线打开的单文件聊天记录，支持筛选、搜索和统计 |
 
 ---
@@ -113,7 +114,7 @@ Loader 使用 `@run-at document-start`、`@grant none`，不请求额外权限�
 设置面板包含四个标签页：
 
 ```text
-[常规]  [广播]  [快捷]  [同步]
+常规  广播  快捷  同步
 ```
 
 ---
@@ -203,11 +204,20 @@ Loader 使用 `@run-at document-start`、`@grant none`，不请求额外权限�
 
 ```text
 自动重新连接
+回填历史消息
 声音
   ├─ 当前账号
   └─ 后台账号
 消息缓存和导出
 ```
+
+`回填历史消息` 默认不勾选。勾选后，每个账号登录并首次进入房间时会弹出提示：
+
+```text
+是否回填该帐号的历史消息？
+```
+
+可以选择 `2小时`、`24小时` 或 `取消`。选择时间后，会从该账号的本地缓存中提取对应时段的消息，按房间分组插入聊天记录顶部。
 
 ### 6.2 广播
 
@@ -250,6 +260,12 @@ Action/Activity:[房间名] 消息内容
 ```
 
 广播消息不会被再次广播，避免循环转发。
+
+广播页最下方有红色提示：
+
+```text
+使用本功能时，请与房间中的其他玩家沟通，尊重他人隐私。
+```
 
 ### 6.3 快捷
 
@@ -460,6 +476,7 @@ BCMA-chat-<时间>.html
 - 类型筛选：Chat / Emote / Action / Whisper / Beep / 系统消息；
 - 关键词搜索；
 - Player 消息数量比例图；
+- 角色名使用缓存中的标签颜色并加粗；颜色过深时自动添加白色描边；
 - `MM-DD HH:mm:ss` 时间；
 - WCE 反混淆原文行；
 - 离线打开，不需要网络。
@@ -472,7 +489,7 @@ BCMA-chat-<时间>.html
 
 | 数据 | 位置 | 说明 |
 |---|---|---|
-| 插件设置 | `localStorage["bcma.settings"]` | 自动重连、声音、缓存、广播通道 |
+| 插件设置 | `localStorage["bcma.settings"]` | 自动重连、历史回填、声音、缓存、广播通道 |
 | 工具栏位置 | `localStorage["bcma.pos"]` | 拖动后保存 |
 | 设置面板位置 | `localStorage["bcma.settingsPos"]` | 拖动后保存 |
 | 预览展开状态 | `localStorage["bcma.feedOpen"]` | 展开/收起 |
@@ -578,10 +595,12 @@ src/
 │  ├─ settings-sync-i18n.js
 │  ├─ list-sync.js
 │  ├─ extension-sync.js
+│  ├─ restore-history.js         # 历史消息 DOM 回填与房间分隔
 │  ├─ quick.js
 │  └─ broadcast.js
 ├─ parent/                       # 父页面：工具栏、设置、账号、导出、广播
 │  ├─ accounts.js
+│  ├─ history-restore.js         # 历史回填提示与缓存读取
 │  ├─ settings-dialog.js
 │  ├─ broadcast-controller.js
 │  ├─ quick-controller.js
@@ -594,4 +613,4 @@ src/
 
 ---
 
-当前版本：`1.4.6`
+当前版本：`1.5.0`

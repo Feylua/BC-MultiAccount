@@ -7,6 +7,8 @@ const { defaultSettings, normalizeSettings } = await import("../src/parent/setti
 test("broadcast channels default to an empty list", () => {
 	assert.deepEqual(defaultSettings().broadcastChannels, []);
 	assert.deepEqual(normalizeSettings(null).broadcastChannels, []);
+	assert.equal(defaultSettings().restoreHistory, false);
+	assert.equal(normalizeSettings(null).restoreHistory, false);
 });
 
 test("broadcast channels normalize pane keys and visibility", () => {
