@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         BC Multi-Account Switcher
 // @namespace    bc-multi-account
-// @version      1.5.0
+// @version      1.5.1
 // @description  One BC window, multiple accounts, unread feed, Emote support, room follow/swap, collapsible account bar, cross-room broadcast, quick tools, editable-field-aware Chinese account-setting sync including shared settings, lists and extensions, auto-reconnect, and 30-day filtered message-log export.
 // @author       Feylua
 // @match        https://*.bondageprojects.elementfx.com/R*/*
@@ -20,7 +20,7 @@
   var MAX_ACCOUNTS = 8;
   var FEED_MAX_LINES = 14;
   var SETTINGS_KEY = "bcma.settings";
-  var VERSION = "1.5.0";
+  var VERSION = "1.5.1";
 
   // src/core/input.js
   function readChildId() {
@@ -4236,6 +4236,7 @@ function render() {
     const room = document.createElement("div");
     room.className = "room";
     room.textContent = record.room ? "[" + record.room + "]" : "";
+    if (record.room) room.title = record.room;
     const name = document.createElement("div");
     name.className = "name" + (isDarkNameColor(record.color) ? " outlined" : "");
     name.style.color = record.color || "#f3f4f6";
@@ -4243,6 +4244,7 @@ function render() {
       ? "\uFF08\u6211\u53D1\u51FA\uFF09"
       : (record.self ? "\uFF08\u6211\uFF09" : "");
     name.textContent = (record.name || "\u672A\u77E5") + (record.member ? " #" + record.member : "") + suffix;
+    name.title = name.textContent;
     const kind = document.createElement("div");
     kind.className = "kind";
     kind.textContent = KIND_LABEL[record.kind] || record.kind;

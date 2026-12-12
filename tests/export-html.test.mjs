@@ -16,6 +16,12 @@ test("export HTML has independent kind filters under search", () => {
 	assert.ok(html.indexOf('id="kindFilters"') < html.indexOf('id="tabs"'));
 });
 
+test("export HTML exposes full room and name text on hover", () => {
+	const html = generateExportHtml(records, { title: "T", source: "当前会话消息" });
+	assert.ok(html.includes("room.title = record.room"));
+	assert.ok(html.includes("name.title = name.textContent"));
+});
+
 test("export HTML defines the dark-name outline helper", () => {
 	const html = generateExportHtml(records, { title: "T", source: "当前会话消息" });
 	assert.ok(html.includes("function isDarkNameColor"));

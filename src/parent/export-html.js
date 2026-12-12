@@ -354,6 +354,7 @@ function render() {
     const room = document.createElement("div");
     room.className = "room";
     room.textContent = record.room ? "[" + record.room + "]" : "";
+    if (record.room) room.title = record.room;
     const name = document.createElement("div");
     name.className = "name" + (isDarkNameColor(record.color) ? " outlined" : "");
     name.style.color = record.color || "#f3f4f6";
@@ -361,6 +362,7 @@ function render() {
       ? "（我发出）"
       : (record.self ? "（我）" : "");
     name.textContent = (record.name || "未知") + (record.member ? " #" + record.member : "") + suffix;
+    name.title = name.textContent;
     const kind = document.createElement("div");
     kind.className = "kind";
     kind.textContent = KIND_LABEL[record.kind] || record.kind;
