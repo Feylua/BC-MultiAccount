@@ -27,9 +27,7 @@ export function makeRecord({ data, sender, msg, metadata, room, player, maxChars
 	const self = playerId === member && member !== 0;
 	const msgid = metadata?.MsgId || messageId(data);
 	const body = text.slice(0, maxChars);
-	const original = kind === "chat"
-		? extractOriginalMessage(data, metadata, kind, msg, sender)
-		: "";
+	const original = extractOriginalMessage(data, metadata, kind, msg, sender);
 
 	return {
 		// Include the receiving PlayerID so the same room message is stored once

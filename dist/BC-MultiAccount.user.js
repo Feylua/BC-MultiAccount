@@ -1077,7 +1077,7 @@ ${status}` + (acc.room ? `
     } else {
       el.append(content);
     }
-    if (kind === "chat" && record.original) {
+    if ((kind === "chat" || kind === "whisper") && record.original) {
       el.append(doc.createElement("br"));
       const original = doc.createElement("span");
       original.className = "chat-room-message-original";
@@ -1760,7 +1760,7 @@ ${status}` + (acc.room ? `
     const self = playerId === member && member !== 0;
     const msgid = metadata?.MsgId || messageId(data);
     const body = text.slice(0, maxChars);
-    const original = kind === "chat" ? extractOriginalMessage(data, metadata, kind, msg, sender) : "";
+    const original = extractOriginalMessage(data, metadata, kind, msg, sender);
     return {
       // Include the receiving PlayerID so the same room message is stored once
       // per account instead of being overwritten by another recipient.

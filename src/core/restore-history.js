@@ -142,7 +142,7 @@ function buildMessage(win, record) {
 		el.append(content);
 	}
 
-	if (kind === "chat" && record.original) {
+	if ((kind === "chat" || kind === "whisper") && record.original) {
 		el.append(doc.createElement("br"));
 		const original = doc.createElement("span");
 		original.className = "chat-room-message-original";

@@ -110,6 +110,46 @@ test("message records keep WCE original text", () => {
 	assert.equal(record.uid, "9|1|c1");
 });
 
+test("Whisper records keep WCE original text", () => {
+	const record = makeRecord({
+		data: {
+			Type: "Whisper",
+			Sender: 1,
+			Target: 9,
+			Dictionary: [{ Effects: [], Original: "Secret original" }],
+		},
+		sender: { MemberNumber: 1, Name: "Sender" },
+		msg: "Secrt orig",
+		metadata: { MsgId: "w-original" },
+		room: "Room A",
+		player: { MemberNumber: 9, Name: "Receiver" },
+	});
+	assert.equal(record.kind, "whisper");
+	assert.equal(record.text, "Secrt orig");
+	assert.equal(record.original, "Secret original");
+});
+
+test("all message kinds keep WCE original text", () => {
+	for (const type of ["Action", "Activity", "Emote", "ServerMessage"]) {
+		const record = makeRecord({
+			data: {
+				Type: type,
+				Sender: 1,
+				Dictionary: [{ Effects: [], Original: "Full original" }],
+			},
+			sender: { MemberNumber: 1, Name: "Sender" },
+			msg: "Short",
+			metadata: { MsgId: `original-${type}` },
+			room: "Room A",
+			player: { MemberNumber: 9, Name: "Receiver" },
+		});
+		const expected = type === "Action" || type === "Activity"
+			? "(Full original)"
+			: "Full original";
+		assert.equal(record.original, expected, type);
+	}
+});
+
 test("Emote records use the star-wrapped content", () => {
 	const record = makeRecord({
 		data: { Type: "Emote", Sender: 7 },
